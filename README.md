@@ -1,8 +1,8 @@
-# Until
+# Untl
 
 Nothing temporary should become permanent by accident.
 
-Until records temporary decisions in Jira (a disabled test, extra admin access, a hardcoded value, a skipped review) with an end condition, and creates the cleanup task when the condition is met.
+Untl records temporary decisions in Jira (a disabled test, extra admin access, a hardcoded value, a skipped review) with an end condition, and creates the cleanup task when the condition is met.
 
 Built for Codegeist 2026. Category: Apps for Software Teams. Bonus: Rovo agent.
 
@@ -31,7 +31,7 @@ forge deploy
 forge install           # choose Jira and your site
 ```
 
-Then open any Jira project, go to **Until** in the project sidebar, and click **Load demo data**. This creates a blocker issue, three source issues and three records (issue, version and date conditions). Close the blocker issue to watch the cleanup task appear, or click **Run daily check now** to trigger the overdue date item. Open the Rovo chat and ask the Until agent "What is overdue?".
+Then open any Jira project, go to **Untl** in the project sidebar, and click **Load demo data**. This creates a blocker issue, three source issues and three records (issue, version and date conditions). Close the blocker issue to watch the cleanup task appear, or click **Run daily check now** to trigger the overdue date item. Open the Rovo chat and ask the Untl agent "What is overdue?".
 
 ## Tests
 

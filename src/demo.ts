@@ -7,7 +7,7 @@ async function mk(projectKey: string, summary: string): Promise<string> {
   const res = await api.asApp().requestJira(route`/rest/api/3/issue`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields: { project: { key: projectKey }, issuetype: { name: 'Task' }, summary, description: adf('Demo data created by Until.') } }),
+    body: JSON.stringify({ fields: { project: { key: projectKey }, issuetype: { name: 'Task' }, summary, description: adf('Demo data created by Untl.') } }),
   });
   if (!res.ok) throw new Error(`Demo issue failed: ${res.status} ${await res.text()}`);
   return (await res.json()).key;

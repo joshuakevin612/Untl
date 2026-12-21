@@ -23,7 +23,7 @@ function Header({ route, nav, project }) {
   }, [idx]);
   return (
     <header className="header">
-      <button className="brand" onClick={() => nav('/')} aria-label="Until home"><span className="brand-mark"><Logo /></span>Until</button>
+      <button className="brand" onClick={() => nav('/')} aria-label="Untl home"><span className="brand-mark"><Logo /></span>Untl</button>
       <nav className="nav" aria-label="Primary">
         {tabs.map(([l, p], i) => <button key={p} ref={(el) => (refs.current[i] = el)} aria-current={idx === i ? 'page' : undefined} onClick={() => nav(p)}>{l}</button>)}
         <span className="nav-ink" style={{ width: ink.w, transform: `translateX(${ink.x}px)`, opacity: ink.show ? 1 : 0 }} />

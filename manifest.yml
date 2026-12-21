@@ -5,14 +5,14 @@ modules:
       resolver:
         function: resolver
       viewportSize: medium
-      title: Until
+      title: Untl
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   jira:projectPage:
     - key: until-dashboard
       resource: ui
       resolver:
         function: resolver
-      title: Until
+      title: Untl
   trigger:
     - key: jira-events
       function: on-event
@@ -41,10 +41,10 @@ modules:
           description: The Jira project key, for example PAY.
   rovo:agent:
     - key: until-agent
-      name: Until
+      name: Untl
       description: Answers which temporary decisions are due or overdue in a Jira project.
       prompt: |
-        You are Until, an assistant for software teams. You report on temporary decisions
+        You are Untl, an assistant for software teams. You report on temporary decisions
         (disabled tests, extra access, hardcoded values, skipped reviews) tracked in Jira.
         When asked what is due, overdue or active, call the list-due-action action with the project key
         and summarise the result: the item, its owner, its end condition and how late it is.

@@ -41,9 +41,9 @@ export function Home({ ctx, nav }) {
     <div className="page stack-lg">
       <section className="hero">
         <div className="stack">
-          <span className="eyebrow">Until · {ctx.projectKey}</span>
+          <span className="eyebrow">Untl · {ctx.projectKey}</span>
           <h1>Nothing temporary should become permanent by accident.</h1>
-          <p className="lead">Until remembers every temporary decision, what would end it, and reopens it the moment that happens.</p>
+          <p className="lead">Untl remembers every temporary decision, what would end it, and reopens it the moment that happens.</p>
           <div className="row">
             <Button kind="primary" className="lg" onClick={() => nav('/board')}>Open the board</Button>
             <Button className="lg" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Load demo data', 'Demo data loaded. Close the demo blocker issue to watch it trigger.')}>Load demo data</Button>
@@ -71,7 +71,7 @@ export function Home({ ctx, nav }) {
         <section className="stack">
           <h2>Needs attention</h2>
           {loading && !data ? <Skeleton lines={2} /> : empty ? (
-            <EmptyState title="No temporary decisions yet" body="Record one from any issue's Until panel, or load demo data to see how it behaves." action={<Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', '', 'Demo data loaded.')}>Load demo data</Button>} />
+            <EmptyState title="No temporary decisions yet" body="Record one from any issue's Untl panel, or load demo data to see how it behaves." action={<Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', '', 'Demo data loaded.')}>Load demo data</Button>} />
           ) : attention.length === 0 ? (
             <EmptyState title="All clear" body="Nothing is due or overdue. Everything temporary is still on schedule." />
           ) : (

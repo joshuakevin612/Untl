@@ -72,7 +72,7 @@ export function realJira(viewer: 'user' | 'app'): Jira {
             issuetype: { name: 'Task' },
             summary: `Remove temporary: ${r.description}`.slice(0, 250),
             description: adf(
-              `Created by Until. The temporary decision on ${r.sourceIssueKey} has ended: ${r.description}. Remove it, then mark this task Done.`,
+              `Created by Untl. The temporary decision on ${r.sourceIssueKey} has ended: ${r.description}. Remove it, then mark this task Done.`,
             ),
             assignee: { accountId: assignee },
             labels: ['until', `until-${r.id}`],
@@ -98,7 +98,7 @@ export function realJira(viewer: 'user' | 'app'): Jira {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          body: adf(`Until: ${reason}. Created ${cleanupKey} and assigned it to the owner (or project lead if the owner is inactive).`),
+          body: adf(`Untl: ${reason}. Created ${cleanupKey} and assigned it to the owner (or project lead if the owner is inactive).`),
         }),
       }).catch(() => undefined);
       void assignee;

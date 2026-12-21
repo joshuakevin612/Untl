@@ -13,7 +13,7 @@ export function NotFound({ what = 'page', onHome }) {
     <div className="state page" role="alert">
       <div className="code404" aria-label="404"><span>4</span><span>0</span><span>4</span></div>
       <h2>We can't find that {what}</h2>
-      <p>It may have been removed, or you may not have access to its source issue. Until never shows records you can't view.</p>
+      <p>It may have been removed, or you may not have access to its source issue. Untl never shows records you can't view.</p>
       <Button kind="primary" onClick={onHome}>Back to home</Button>
     </div>
   );
