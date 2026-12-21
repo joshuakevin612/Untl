@@ -228,3 +228,31 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 .facts > div { padding: 18px 20px 4px 0; } .facts > div + div { padding-left: 20px; border-left: 1px solid var(--border); }
 .facts dt { margin-bottom: 8px; } .facts dd { margin: 0; font-size: 15px; line-height: 22px; }
 .page.stack > .rec-head, .page.stack > * { animation: rise .6s var(--ease) both; } .page.stack > :nth-child(3) { animation-delay: .08s; } .page.stack > :nth-child(n+4) { animation-delay: .16s; }
+
+/* ── Board v3: compact, plain, no hero numerals, no red text ── */
+.app { max-width: 960px; padding-top: 96px; }
+.board-head { padding-bottom: 28px; align-items: center; }
+.board-title { font: 600 1.75rem/1.2 var(--font); letter-spacing: -.02em; font-stretch: 100%; }
+.board-sub { margin-top: 4px; font-size: 14px; }
+.toolbar { margin-top: 8px; } .tab { font-size: 13px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 92px 148px 24px; gap: 24px; padding: 12px 0 8px; font-size: 12px; color: var(--text-3); border-bottom: 1px solid var(--border); }
+.ri-main { padding: 16px 0 15px; } .ri-main:hover { padding-left: 10px; }
+.ri-main::before { top: 10px; bottom: 10px; } .row-item.overdue .ri-main::before { background: var(--lamp); }
+.ri-title h3 { font-size: 15px; font-weight: 550; letter-spacing: 0; } .ri-title p { margin-top: 3px; }
+.ri-date { font-size: 13px; } .ri-when { text-align: left; }
+.badge { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-2); }
+.badge.overdue, .badge.due { color: var(--lamp); } .badge.removed { color: var(--text-3); }
+.row-item.overdue .ri-when .subtle { color: var(--text-3); }
+.hair i, .hair.overdue i, .hair.due i { background: var(--border-hi); } .hair.due i, .hair.overdue i { background: var(--lamp); opacity: .55; }
+.note, .note.warn, .note.danger { color: var(--text-2); border-color: var(--lamp); font-size: 13px; }
+.notice.danger, .notice.warn { color: var(--text-2); border-color: var(--lamp); }
+.ri-notes { padding-bottom: 12px; } .ri-actions { padding-bottom: 14px; }
+.most { margin-top: 40px; } .most .t-label { letter-spacing: 0; text-transform: none; font-size: 13px; color: var(--text-2); font-weight: 600; }
+.row-item { animation-duration: .45s; animation-delay: calc(var(--i) * 30ms); }
+.board > * { animation-duration: .45s; }
+.figures, .figure { display: none; }
+.t-label.lamp { letter-spacing: .12em; }
+.rec-title { font: 600 2rem/1.2 var(--font); letter-spacing: -.02em; font-stretch: 100%; margin: 10px 0 24px; }
+.field-err { color: var(--text-2); } .input[aria-invalid="true"] { border-color: var(--lamp); }
+.facts dd .badge { font-size: 14px; }
+@media (max-width: 780px) { .cols { display: none; } }

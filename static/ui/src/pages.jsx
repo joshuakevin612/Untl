@@ -8,6 +8,15 @@ const withBucket = (r) => ({ ...r, bucket: r.bucket || bucketOf(r) });
 
 const FILTERS = [['all', 'All'], ['overdue', 'Overdue'], ['due', 'Due'], ['active', 'Active'], ['removed', 'Removed']];
 
+const summary = (items) => {
+  const n = (k) => items.filter((i) => i.bucket === k).length;
+  if (!items.length) return 'Nothing recorded yet.';
+  const parts = [`${items.length} recorded`];
+  if (n('overdue')) parts.push(`${n('overdue')} past the backstop date`);
+  if (n('due')) parts.push(`${n('due')} ready for cleanup`);
+  return parts.join(' · ');
+};
+
 export function Board({ ctx, nav, query }) {
   const toast = useToast();
   const { data, error, loading, reload } = useAsync(() => call('dashboard', { projectKey: ctx.projectKey }), [ctx.projectKey]);
@@ -30,8 +39,8 @@ export function Board({ ctx, nav, query }) {
     <div className="board page">
       <header className="board-head">
         <div>
-          <p className="t-label lamp">Board · {ctx.projectKey}</p>
-          <h1 className="t-heading board-title">Temporary decisions</h1>
+          <h1 className="board-title">Temporary decisions</h1>
+          <p className="board-sub muted">{ready ? summary(items) : 'Loading…'}</p>
         </div>
         <div className="row">
           <Button kind="ghost" busy={busy === 'runCheck'} onClick={() => run('runCheck', 'Daily check complete.')}>Run daily check</Button>
@@ -39,19 +48,11 @@ export function Board({ ctx, nav, query }) {
         </div>
       </header>
 
-      <section className="figures" aria-label="Summary">
-        {FILTERS.slice(1).map(([k, l], i) => (
-          <button key={k} className={`figure ${k}`} style={{ '--i': i }} onClick={() => setFilter(filter === k ? 'all' : k)} aria-pressed={filter === k}>
-            <b className="num">{ready ? <CountUp to={count(k)} /> : <span className="skel fig-skel" />}</b>
-            <span className="t-label">{l}</span>
-          </button>
-        ))}
-      </section>
-
       <div className="toolbar">
         <Tabs label="Filter" value={filter} onChange={setFilter} items={FILTERS.map(([id, label]) => ({ id, label, count: ready ? count(id) : undefined }))} />
         <label className="search"><span className="sr">Search</span><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
+      {ready && shown.length > 0 && <div className="cols" aria-hidden="true"><span>Decision</span><span>Status</span><span>Backstop date</span><span /></div>}
 
       {!ready ? (
         <div className="list" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="row-item skeleton" style={{ '--i': i }}><div className="skel" style={{ height: 14, width: `${60 - i * 8}%` }} /><div className="skel" style={{ height: 10, width: '32%', marginTop: 10 }} /></div>)}</div>
