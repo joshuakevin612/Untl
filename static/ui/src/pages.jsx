@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { call } from './api';
-import { Button, RecordCard, Skeleton, useToast } from './ui';
+import { Badge, Button, CountUp, RecordExtend, RecordCard, RecordRow, Skeleton, Tabs, useToast } from './ui';
 import { EmptyState, ErrorState, NotFound } from './states';
 import { bucketOf, conditionText, fmtDate, relative, todayISO, useAsync } from './util';
 
@@ -23,33 +23,55 @@ export function Board({ ctx, nav, query }) {
   const shown = items.filter((i) => (filter === 'all' || i.bucket === filter) && (i.description + i.sourceIssueKey).toLowerCase().includes(q.toLowerCase()));
   const count = (k) => (k === 'all' ? items.length : items.filter((i) => i.bucket === k).length);
   const extended = (data?.mostExtended || []).map(withBucket);
+  const ready = !!data;
 
   if (error) return <ErrorState error={error} onRetry={reload} onHome={() => nav('/')} />;
   return (
-    <div className="page stack">
-      <div className="row between"><div><span className="eyebrow">Board</span><h2 className="stage-title">Temporary decisions</h2></div>
-        <div className="row"><Button kind="ghost" busy={busy === 'runCheck'} onClick={() => run('runCheck', 'Daily check complete.')}>Run daily check</Button><Button busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded. Close the demo blocker to watch it trigger.')}>Load demo data</Button></div></div>
-      <input className="input" style={{ maxWidth: 320 }} placeholder="Search description or issue" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div className="seg" role="group" aria-label="Filter">
-        {FILTERS.map(([k, l]) => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} <span className="subtle num">{loading && !data ? '' : count(k)}</span></button>)}
+    <div className="board page">
+      <header className="board-head">
+        <div>
+          <p className="t-label lamp">Board · {ctx.projectKey}</p>
+          <h1 className="t-heading board-title">Temporary decisions</h1>
+        </div>
+        <div className="row">
+          <Button kind="ghost" busy={busy === 'runCheck'} onClick={() => run('runCheck', 'Daily check complete.')}>Run daily check</Button>
+          <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded. Close the demo blocker to watch it trigger.')}>Load demo data</Button>
+        </div>
+      </header>
+
+      <section className="figures" aria-label="Summary">
+        {FILTERS.slice(1).map(([k, l], i) => (
+          <button key={k} className={`figure ${k}`} style={{ '--i': i }} onClick={() => setFilter(filter === k ? 'all' : k)} aria-pressed={filter === k}>
+            <b className="num">{ready ? <CountUp to={count(k)} /> : <span className="skel fig-skel" />}</b>
+            <span className="t-label">{l}</span>
+          </button>
+        ))}
+      </section>
+
+      <div className="toolbar">
+        <Tabs label="Filter" value={filter} onChange={setFilter} items={FILTERS.map(([id, label]) => ({ id, label, count: ready ? count(id) : undefined }))} />
+        <label className="search"><span className="sr">Search</span><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
-      {loading && !data ? <Skeleton /> : shown.length === 0 ? (
+
+      {!ready ? (
+        <div className="list" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="row-item skeleton" style={{ '--i': i }}><div className="skel" style={{ height: 14, width: `${60 - i * 8}%` }} /><div className="skel" style={{ height: 10, width: '32%', marginTop: 10 }} /></div>)}</div>
+      ) : shown.length === 0 ? (
         <EmptyState title={items.length ? 'Nothing matches' : 'No temporary decisions yet'} body={items.length ? 'Try a different filter or search.' : 'Records you add from an issue panel appear here.'} action={items.length ? <Button onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</Button> : <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded.')}>Load demo data</Button>} />
       ) : (
-        <div className="stack-sm stagger" key={filter + q}>
-          {shown.map((r, i) => <div key={r.id} style={{ '--i': Math.min(i, 8) }}><RecordCard r={r} onOpen={() => nav('/record/' + r.id)} onExtended={reload} /></div>)}
+        <div className="list" key={filter + q}>
+          {shown.map((r, i) => <RecordRow key={r.id} r={r} index={i} onOpen={() => nav('/record/' + r.id)} onExtended={reload} />)}
         </div>
       )}
-      {extended.length > 0 && filter === 'all' && !q && (
-        <section className="stack-sm" style={{ paddingTop: 16 }}>
-          <h3>Most extended</h3>
-          <div className="card" style={{ padding: 0 }}>
-            {extended.map((r, i) => (
-              <button key={r.id} className="row between" onClick={() => nav('/record/' + r.id)} style={{ width: '100%', padding: '12px 16px', background: 'none', border: 0, borderTop: i ? '1px solid var(--border)' : 0, cursor: 'pointer', font: 'inherit', color: 'inherit', textAlign: 'left' }}>
-                <span><span className="mono">{r.sourceIssueKey}</span> {r.description}</span><span className="badge neutral num">{r.extensions.length}× extended</span>
-              </button>
-            ))}
-          </div>
+
+      {ready && extended.length > 0 && filter === 'all' && !q && (
+        <section className="most">
+          <p className="t-label">Most extended</p>
+          {extended.map((r) => (
+            <button key={r.id} className="most-row" onClick={() => nav('/record/' + r.id)}>
+              <span><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.description}</span>
+              <span className="subtle num">Extended {r.extensions.length}×</span>
+            </button>
+          ))}
         </section>
       )}
     </div>
@@ -68,8 +90,20 @@ export function RecordPage({ id, nav }) {
   ];
   return (
     <div className="page stack">
-      <button className="link" onClick={() => nav('/board')}>← Back to board</button>
-      <RecordCard r={r} onExtended={reload} />
+      <button className="textbtn back" onClick={() => nav('/board')}><span aria-hidden="true">←</span> Board</button>
+      <header className="rec-head">
+        <p className="t-label lamp"><span className="mono">{r.sourceIssueKey}</span></p>
+        <h1 className="t-heading rec-title">{r.description}</h1>
+        <dl className="facts">
+          <div><dt className="t-label">Status</dt><dd><Badge bucket={r.bucket} /></dd></div>
+          <div><dt className="t-label">Ends when</dt><dd>{conditionText(r.condition)}</dd></div>
+          <div><dt className="t-label">Backstop</dt><dd>{fmtDate(r.backstopDate)} <span className="subtle">· {r.bucket === 'removed' ? 'done' : relative(r)}</span></dd></div>
+          {r.cleanupIssueKey && <div><dt className="t-label">Cleanup task</dt><dd className="mono">{r.cleanupIssueKey}</dd></div>}
+        </dl>
+      </header>
+      {r.needsReview && <div className="notice warn">The blocker was reopened after it was met. Review this decision.</div>}
+      {r.conditionBroken && <div className="notice danger">The end condition is broken: the issue or version no longer exists.</div>}
+      <RecordExtend r={r} onExtended={reload} />
       <section className="stack-sm"><h3>History</h3>
         <div className="timeline">
           {events.map((e, i) => (

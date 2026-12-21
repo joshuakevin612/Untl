@@ -46,7 +46,7 @@ const XS = [-7.5, -3, 1.5, 6];
 const NAMES = ['Disabled test', 'Extra admin access', 'Hardcoded value', 'Skipped review'];
 const LINE_Z = 0.95;
 const GATE_X = 11.2;
-const STATE_COLOUR = { overdue: 0xd9695c, due: 0xd9a441, active: 0x86b58f, removed: 0x8aa0c4 };
+const STATE_COLOUR = { overdue: 0xd98a77, due: 0xf2c98a, active: 0xd9d2bf, removed: 0x7a7467 };
 
 export function createStage({ root, counts }) {
   const canvas = root.querySelector('canvas');
@@ -129,15 +129,21 @@ export function createStage({ root, counts }) {
   /* Trail left when a decision is pushed back. */
   const trail = [1, 2, 3].map((k) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.02, 0.04), tickMat.clone()); m.position.set(XS[1], 0.013, -k * 1.7); scene.add(m); return m; });
 
-  /* The board: the whole book as stacks, one cube per record, coloured by state. */
+  /* The board: the whole book as stacks of thin brass plates, one per record. The state shows only as a fine edge light. */
   const COLS = [['overdue', -4.5], ['due', -1.5], ['active', 1.5], ['removed', 4.5]];
-  const cubeGeo = new RoundedBoxGeometry(0.95, 0.32, 0.95, 3, 0.05);
+  const PLATE_H = 0.1, PITCH = 0.2;
+  const plateGeo = new RoundedBoxGeometry(1.5, PLATE_H, 1.5, 2, 0.012);
+  const edgeGeo = new THREE.BoxGeometry(1.504, 0.012, 1.504);
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0x2b271e, metalness: 0.45, roughness: 0.4 });
   const stacks = COLS.map(([k, x]) => {
-    const n = Math.max(1, Math.min(9, counts?.[k] ?? 0));
     const real = counts?.[k] ?? 0;
-    const cubes = Array.from({ length: real ? n : 0 }, (_, i) => {
-      const m = new THREE.Mesh(cubeGeo, new THREE.MeshStandardMaterial({ color: 0x1c1a15, emissive: STATE_COLOUR[k], emissiveIntensity: 0.55, metalness: 0.4, roughness: 0.45 }));
-      m.position.set(x, 0.17 + i * 0.37, -2.4); m.castShadow = true; m.visible = false; scene.add(m); return m;
+    const n = real ? Math.max(1, Math.min(10, real)) : 0;
+    const cubes = Array.from({ length: n }, (_, i) => {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(plateGeo, plateMat); body.position.y = PLATE_H / 2; body.castShadow = true; body.receiveShadow = true;
+      const edge = new THREE.Mesh(edgeGeo, new THREE.MeshStandardMaterial({ color: 0x000000, emissive: STATE_COLOUR[k], emissiveIntensity: 1.6, roughness: 1 }));
+      edge.position.y = PLATE_H * 0.5;
+      g.add(body, edge); g.position.set(x, i * PITCH, -2.4); g.visible = false; scene.add(g); return g;
     });
     return { k, x, cubes, real };
   });
@@ -157,7 +163,7 @@ export function createStage({ root, counts }) {
     { id: 'end', text: 'PAY-120 moves to Done', sub: 'End condition met', win: [0.55, 0.585, 0.64, 0.665], at: () => v.set(GATE_X, 4.1, LINE_Z) },
     { id: 'clean', text: 'PAY-131 · Remove old payment API', sub: 'Created, linked, assigned to the owner', win: [0.645, 0.67, 0.71, 0.73], at: () => v.set(XS[0], 1.2, 2.2) },
     { id: 'push', text: '+14 days', sub: 'Reason logged', win: [0.755, 0.775, 0.805, 0.835], at: () => v.set(monos[1].g.position.x, 3.9, monos[1].g.position.z) },
-    ...stacks.map((s, i) => ({ id: `b${i}`, text: `${s.real}`, sub: s.k, win: [0.87 + i * 0.006, 0.9, 0.92, 0.945], big: true, at: () => v.set(s.x, 0.4 + Math.min(9, Math.max(1, s.real)) * 0.37 + 0.45, -2.4) })),
+    ...stacks.map((s, i) => ({ id: `b${i}`, text: `${s.real}`, sub: s.k, win: [0.87 + i * 0.006, 0.9, 0.92, 0.945], big: true, at: () => v.set(s.x, Math.max(1, s.cubes.length) * PITCH + 0.55, -2.4) })),
   ].map((l) => {
     const el = document.createElement('div'); el.className = `pin${l.big ? ' big' : ''}`;
     el.innerHTML = `<b>${l.text}</b>${l.sub ? `<span>${l.sub}</span>` : ''}`;
@@ -217,7 +223,7 @@ export function createStage({ root, counts }) {
     const bd = seg(t, ...PHASE.board);
     stacks.forEach((s, si) => s.cubes.forEach((m, i) => {
       const k = outCubic(seg(bd, si * 0.08 + i * 0.035, si * 0.08 + i * 0.035 + 0.3));
-      m.visible = k > 0.001; m.scale.setScalar(Math.max(0.001, k)); m.position.y = 0.17 + i * 0.37 + (1 - k) * 0.5;
+      m.visible = k > 0.001; m.scale.set(1, Math.max(0.001, k), 1); m.position.y = i * PITCH + (1 - k) * 0.6;
     }));
     const settle = sine(seg(t, PHASE.board[0] - 0.02, PHASE.board[0] + 0.05));
     monos.forEach((m, i) => { if (i !== 0) { m.g.position.y = lerp(m.g.position.y, -3.7, settle); m.plinth.visible = m.plinth.visible && settle < 0.98; } });
@@ -249,7 +255,7 @@ export function createStage({ root, counts }) {
     if (s4 > 0) { a.set(-3.6, 2.3, 8.4); camPos.lerp(a, s4); b.set(-3, 1.6, -1.2 - push * 1.6); camLook.lerp(b, s4); }
     // 5. A crane up and over the stacks.
     const s5 = sine(seg(t, 0.81, 0.9));
-    if (s5 > 0) { a.set(0.5, 8.6, 9.6); camPos.lerp(a, s5); b.set(0, 0.4, -1.8); camLook.lerp(b, s5); }
+    if (s5 > 0) { a.set(0.5, 6.6, 9.4); camPos.lerp(a, s5); b.set(0, 0.5, -2.2); camLook.lerp(b, s5); }
     // The finish: back and away.
     const pull = sine(seg(t, ...PHASE.pull));
     camPos.sub(camLook).multiplyScalar(1 + pull * 1.5).add(camLook);

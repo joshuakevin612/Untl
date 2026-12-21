@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { call } from './api';
 import { bucketOf, conditionText, fmtDate, progress, relative } from './util';
 
@@ -14,13 +14,77 @@ export const Spinner = () => <span className="spinner" role="status" aria-label=
 export function Button({ kind = 'subtle', busy, children, className = '', ...p }) {
   return (
     <button className={`btn ${kind} ${className}`} disabled={busy || p.disabled} {...p}>
-      {busy && <Spinner />}{children}
+      {busy && <Spinner />}<span className="lbl">{children}</span>
     </button>
   );
 }
 
 const LABEL = { overdue: 'Overdue', due: 'Due', active: 'Active', removed: 'Removed' };
-export const Badge = ({ bucket }) => <span className={`badge ${bucket}`}><span className="dot" />{LABEL[bucket]}</span>;
+export const Badge = ({ bucket }) => <span className={`badge ${bucket}`}>{LABEL[bucket]}</span>;
+
+/* Underline tabs with a sliding indicator. */
+export function Tabs({ items, value, onChange, label }) {
+  const refs = useRef({});
+  const [bar, setBar] = useState({ x: 0, w: 0 });
+  useLayoutEffect(() => {
+    const el = refs.current[value];
+    if (el) setBar({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [value, items.map((i) => i.count).join()]);
+  return (
+    <div className="tabs" role="tablist" aria-label={label}>
+      {items.map((it) => (
+        <button key={it.id} ref={(el) => (refs.current[it.id] = el)} role="tab" aria-selected={value === it.id} className={`tab ${it.id}`} onClick={() => onChange(it.id)}>
+          {it.label}<span className="tab-n num">{it.count ?? ''}</span>
+        </button>
+      ))}
+      <span className="tab-bar" style={{ width: bar.w, transform: `translateX(${bar.x}px)` }} />
+    </div>
+  );
+}
+
+/* One record as a ruled row. Opens the record; extends in place. */
+export function RecordRow({ r, onOpen, onExtended, index = 0 }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const b = r.bucket || bucketOf(r);
+  const canExtend = !r.cleanupIssueKey && r.state !== 'Removed';
+  const extend = async (reason, newDate) => {
+    await call('extend', { id: r.id, reason, newDate });
+    toast('Extended to ' + fmtDate(newDate));
+    setOpen(false);
+    onExtended?.();
+  };
+  return (
+    <article className={`row-item ${b}`} style={{ '--i': Math.min(index, 10) }}>
+      <div className="ri-main" role="link" tabIndex={0} onClick={() => onOpen(r)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r)}>
+        <div className="ri-title">
+          <h3>{r.description}</h3>
+          <p className="subtle"><span className="mono">{r.sourceIssueKey}</span><i className="sep" />Until {conditionText(r.condition)}{r.extensions.length > 0 && <><i className="sep" />Extended {r.extensions.length}×</>}</p>
+        </div>
+        <Badge bucket={b} />
+        <div className="ri-when">
+          <span className="ri-date">{fmtDate(r.backstopDate)}</span>
+          <span className="subtle num">{b === 'removed' ? 'Cleanup done' : relative(r)}</span>
+        </div>
+        <span className="ri-arrow" aria-hidden="true">→</span>
+      </div>
+      {b !== 'removed' && <div className={`hair ${b}`} aria-hidden="true"><i style={{ transform: `scaleX(${progress(r)})` }} /></div>}
+      {(r.needsReview || r.conditionBroken || r.cleanupIssueKey) && (
+        <div className="ri-notes">
+          {r.cleanupIssueKey && <span className="subtle">Cleanup task <span className="mono">{r.cleanupIssueKey}</span>{r.state === 'Removed' ? ' is Done' : ' is open'}</span>}
+          {r.needsReview && <span className="note warn">The blocker was reopened after it was met. Review this decision.</span>}
+          {r.conditionBroken && <span className="note danger">The end condition is broken: the issue or version no longer exists.</span>}
+        </div>
+      )}
+      {canExtend && (
+        <div className="ri-actions">
+          {!open && <button className="textbtn" onClick={() => setOpen(true)}>Extend <span aria-hidden="true">→</span></button>}
+          <div className={`expand ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
+        </div>
+      )}
+    </article>
+  );
+}
 
 /* Count-up that respects reduced motion */
 export function CountUp({ to }) {
@@ -143,5 +207,19 @@ export function RecordCard({ r, onOpen, onExtended, compact }) {
         </div>
       )}
     </article>
+  );
+}
+
+/* Extend control for the record page */
+export function RecordExtend({ r, onExtended }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  if (r.cleanupIssueKey || r.state === 'Removed') return null;
+  const extend = async (reason, newDate) => { await call('extend', { id: r.id, reason, newDate }); toast('Extended to ' + fmtDate(newDate)); setOpen(false); onExtended?.(); };
+  return (
+    <div>
+      {!open && <Button kind="subtle" onClick={() => setOpen(true)}>Extend this decision</Button>}
+      <div className={`expand ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
+    </div>
   );
 }
