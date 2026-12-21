@@ -233,9 +233,9 @@ export function createStage({ root, counts }) {
 
     /* Camera: a crew's shots, not a turntable. */
     // 1. The lamp, the first decision, then a slow push as the others stand.
-    a.set(1.5, 1.5, 17.5); b.set(-0.6, 1.9, 9.8);
+    a.set(1.5, 0.35, 17.5); b.set(-0.6, 1.9, 9.8);
     camPos.lerpVectors(a, b, sine(seg(t, 0.03, 0.26)));
-    a.set(1.5, 1.7, 0); b.set(-1.2, 1.9, 0);
+    a.set(1.5, 3.2, 0); b.set(-1.2, 1.9, 0);
     camLook.lerpVectors(a, b, sine(seg(t, 0.03, 0.26)));
     // 2. Nobody checks: nearly still, a creep forward and a lowering.
     const s2 = sine(seg(t, 0.28, 0.46));
@@ -244,7 +244,7 @@ export function createStage({ root, counts }) {
     const s3 = sine(seg(t, 0.47, 0.54)), s3b = sine(seg(t, 0.54, 0.66));
     if (s3 > 0) {
       const follow = lerp(XS[0] + 1, GATE_X - 5.2, p);
-      a.set(follow, 2.1, 6.6); camPos.lerp(a, s3);
+      a.set(follow, 0.85, 5.4); camPos.lerp(a, s3);
       b.set(lerp(XS[0], GATE_X - 1, p), 1.3, LINE_Z); camLook.lerp(b, s3);
     }
     // The gate has answered: the camera comes back down the line to where the first decision stood.
@@ -255,7 +255,7 @@ export function createStage({ root, counts }) {
     if (s4 > 0) { a.set(-3.6, 2.3, 8.4); camPos.lerp(a, s4); b.set(-3, 1.6, -1.2 - push * 1.6); camLook.lerp(b, s4); }
     // 5. A crane up and over the stacks.
     const s5 = sine(seg(t, 0.81, 0.9));
-    if (s5 > 0) { a.set(0.5, 6.6, 9.4); camPos.lerp(a, s5); b.set(0, 0.5, -2.2); camLook.lerp(b, s5); }
+    if (s5 > 0) { a.set(0.5, 6.6, 9.4); camPos.lerp(a, s5); camPos.x += Math.sin(Math.PI * s5) * -3.2; b.set(0, 0.5, -2.2); camLook.lerp(b, s5); }
     // The finish: back and away.
     const pull = sine(seg(t, ...PHASE.pull));
     camPos.sub(camLook).multiplyScalar(1 + pull * 1.5).add(camLook);
@@ -264,6 +264,9 @@ export function createStage({ root, counts }) {
     pointer.x += (pointer.tx - pointer.x) * 0.05; pointer.y += (pointer.ty - pointer.y) * 0.05;
     const sway = reduced ? 0 : 1;
     camera.position.set(camPos.x + pointer.x * 0.9 + Math.sin(now * 0.00032) * 0.09 * sway, camPos.y - pointer.y * 0.45 + Math.sin(now * 0.00041) * 0.05 * sway, camPos.z);
+    // A little roll, only where a shot leans into its subject.
+    const roll = 0.04 * win(t, [0.3, 0.34, 0.43, 0.47]) - 0.055 * win(t, [0.5, 0.54, 0.6, 0.65]) + 0.04 * win(t, [0.7, 0.72, 0.74, 0.76]) + 0.07 * win(t, [0.82, 0.85, 0.87, 0.9]);
+    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
     camera.lookAt(camLook);
     // Keep the subject clear of the captions: shift the lens sideways on the shots that hold text at the left.
     const SHIFTS = [[0.07, 0.12, 0.245, 0.29, 0.1], [0.3, 0.34, 0.435, 0.475, -0.1], [0.5, 0.54, 0.655, 0.695, 0.1], [0.725, 0.755, 0.805, 0.835, -0.1], [0.85, 0.88, 0.92, 0.945, 0.07]];
