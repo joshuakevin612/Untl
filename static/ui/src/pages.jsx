@@ -6,113 +6,26 @@ import { bucketOf, conditionText, fmtDate, relative, todayISO, useAsync } from '
 
 const withBucket = (r) => ({ ...r, bucket: r.bucket || bucketOf(r) });
 
-const ZOOMS = [['30', '30 days', -10, 30], ['90', '90 days', -20, 90], ['all', 'All', null, null]];
-const DAY = 86400000;
-const dayOf = (iso) => Math.round((Date.parse(iso + 'T00:00:00Z') - Date.parse(todayISO() + 'T00:00:00Z')) / DAY);
-const order = { overdue: 0, due: 1, active: 2, removed: 3 };
-const short = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
-
-/* The timeline: every decision is a stem standing on the date line, at its backstop date. */
-function Timeline({ items, sel, onSelect, zoom, width }) {
-  const dated = items.map((r) => ({ r, d: dayOf(r.backstopDate) }));
-  const z = ZOOMS.find(([k]) => k === zoom);
-  const ds = dated.map((x) => x.d);
-  let lo = z[2] ?? Math.min(-14, ...ds) - 6, hi = z[3] ?? Math.max(45, ...ds) + 10;
-  if (hi - lo < 20) hi = lo + 20;
-  const pct = (d) => ((d - lo) / (hi - lo)) * 100;
-  const px = (d) => (pct(d) / 100) * width;
-  // Greedy lanes so labels never collide.
-  const placed = [];
-  const lanes = [];
-  [...dated].sort((x, y) => x.d - y.d).forEach((x) => {
-    const w = Math.min(230, 8 + Math.min(30, x.r.description.length) * 7.2);
-    const x0 = px(x.d);
-    const flip = x0 + w + 14 > width;
-    const span = flip ? [x0 - w - 14, x0 + 6] : [x0 - 6, x0 + w + 14];
-    let lane = lanes.findIndex((spans) => spans.every(([s, e]) => e + 10 < span[0] || span[1] + 10 < s));
-    if (lane === -1) { lane = lanes.length; lanes.push([]); }
-    lanes[lane].push(span);
-    placed.push({ ...x, lane, w });
-  });
-  const maxLane = Math.max(0, ...placed.map((x) => x.lane));
-  const H = 150 + Math.min(maxLane, 5) * 46;
-  // Month ticks.
-  const ticks = [];
-  const base = new Date(todayISO() + 'T00:00:00Z');
-  for (let k = -3; k < 40; k++) {
-    const m = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + k, 1));
-    const d = Math.round((m - base) / DAY);
-    if (d >= lo && d <= hi) ticks.push({ d, label: m.toLocaleDateString(undefined, { month: 'short', year: m.getUTCMonth() === 0 ? 'numeric' : undefined, timeZone: 'UTC' }) });
-  }
-  const toDay = pct(0);
-  return (
-    <div className="tl" style={{ height: H }}>
-      <div className="tl-past" style={{ width: `${Math.max(0, Math.min(100, toDay))}%` }} />
-      <div className="tl-axis" />
-      {ticks.map((t) => <span key={t.d} className="tl-tick" style={{ left: `${pct(t.d)}%` }}><i />{t.label}</span>)}
-      {toDay >= 0 && toDay <= 100 && <div className="tl-today" style={{ left: `${toDay}%` }}><span>Today</span></div>}
-      {placed.map(({ r, d, lane, w }, i) => {
-        const on = sel === r.id;
-        const left = pct(d);
-        const flip = px(d) + w + 14 > width;
-        return (
-          <button key={r.id} className={`stem ${r.bucket} ${on ? 'on' : ''} ${flip ? 'flip' : ''}`} style={{ left: `${left}%`, '--h': `${64 + lane * 46}px`, '--i': i }} onClick={() => onSelect(r.id)} aria-pressed={on} aria-label={`${r.description}, ${fmtDate(r.backstopDate)}`}>
-            <i className="stem-line" /><i className="stem-dot" /><span className="stem-label">{short(r.description, 30)}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Detail({ r, nav, onExtended }) {
-  const toast = useToast();
-  const [open, setOpen] = useState(false);
-  useEffect(() => setOpen(false), [r.id]);
-  const canExtend = !r.cleanupIssueKey && r.state !== 'Removed';
-  const extend = async (reason, newDate) => {
-    await call('extend', { id: r.id, reason, newDate });
-    toast('Extended to ' + fmtDate(newDate));
-    setOpen(false);
-    onExtended?.(r.id);
-  };
-  return (
-    <section className="detail" key={r.id}>
-      <div className="detail-main">
-        <h2 className="detail-title">{r.description}</h2>
-        <p className="detail-meta"><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.cleanupIssueKey ? <>Cleanup task <span className="mono">{r.cleanupIssueKey}</span></> : <>Ends when {conditionText(r.condition)}</>}</p>
-        {(r.needsReview || r.conditionBroken) && <p className="detail-flag">{r.needsReview ? 'Blocker reopened after it was met.' : 'End condition no longer exists.'}</p>}
-      </div>
-      <div className="detail-side">
-        <div className="detail-date"><b>{fmtDate(r.backstopDate)}</b><span>{r.bucket === 'removed' ? 'Cleanup done' : relative(r)}</span></div>
-        <div className="detail-acts">
-          <button className="textbtn" onClick={() => nav('/record/' + r.id)}>Open</button>
-          {canExtend && <button className="textbtn" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Extend'}</button>}
-        </div>
-      </div>
-      <div className={`expand detail-form ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
-    </section>
-  );
-}
+const GROUPS = [
+  ['attention', 'Needs attention', (r) => r.bucket === 'overdue' || r.bucket === 'due'],
+  ['active', 'On track', (r) => r.bucket === 'active'],
+  ['removed', 'Done', (r) => r.bucket === 'removed'],
+];
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const statusText = (r) => {
+  if (r.bucket === 'removed') return 'Done';
+  if (r.bucket === 'due') return 'Ready to clean up';
+  const d = Math.round((Date.parse(r.backstopDate + 'T00:00:00Z') - Date.parse(todayISO() + 'T00:00:00Z')) / 86400000);
+  if (r.bucket === 'overdue') return `${plural(Math.abs(d), 'day')} overdue`;
+  return d === 0 ? 'Today' : `In ${plural(d, 'day')}`;
+};
 
 export function Board({ ctx, nav }) {
   const toast = useToast();
   const { data, error, reload } = useAsync(() => call('dashboard', { projectKey: ctx.projectKey }), [ctx.projectKey]);
-  const [zoom, setZoom] = useState('all');
-  const [sel, setSel] = useState(null);
   const [busy, setBusy] = useState('');
   const [checked, setChecked] = useState(null); // { at: Date, flash: bool }
-  const box = useRef(null);
-  const [width, setWidth] = useState(900);
-  useLayoutEffect(() => {
-    if (!box.current) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
-    ro.observe(box.current);
-    return () => ro.disconnect();
-  });
-  const items = useMemo(() => (data?.items || []).map(withBucket).sort((a, b) => order[a.bucket] - order[b.bucket] || a.backstopDate.localeCompare(b.backstopDate)), [data]);
-  const byDate = useMemo(() => [...items].sort((a, b) => a.backstopDate.localeCompare(b.backstopDate)), [items]);
-  const current = items.find((i) => i.id === sel) || items[0];
+  const items = useMemo(() => (data?.items || []).map(withBucket).sort((a, b) => a.backstopDate.localeCompare(b.backstopDate)), [data]);
   const ready = !!data;
 
   const seed = async () => {
@@ -137,39 +50,43 @@ export function Board({ ctx, nav }) {
     } catch (e) { toast(e.message || 'Check failed', 'error'); }
     setBusy('');
   };
-  const onKey = (e) => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    e.preventDefault();
-    const i = byDate.findIndex((x) => x.id === current?.id);
-    const n = byDate[Math.min(byDate.length - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1)))];
-    if (n) setSel(n.id);
-  };
 
   if (error) return <ErrorState error={error} onRetry={reload} onHome={() => nav('/')} />;
+  let n = 0;
   return (
-    <div className="board page" onKeyDown={onKey}>
+    <div className="board page">
       <header className="ix-head">
         <h1 className="board-title">Temporary decisions</h1>
-        <div className="tools">
-          <div className="zoom" role="group" aria-label="Range">{ZOOMS.map(([k, l]) => <button key={k} aria-pressed={zoom === k} onClick={() => setZoom(k)}>{l}</button>)}</div>
-          <button className={`check ${busy === 'check' ? 'busy' : ''} ${checked?.flash ? 'done' : ''}`} onClick={check} aria-live="polite">
-            <span className="check-ic" aria-hidden="true">{busy === 'check' ? <i className="spinner" /> : checked?.flash ? '✓' : ''}</span>
-            <span>{busy === 'check' ? 'Checking…' : checked?.flash ? 'Checked' : 'Run check'}</span>
-          </button>
-        </div>
+        <button className={`check ${busy === 'check' ? 'busy' : ''} ${checked?.flash ? 'done' : ''}`} onClick={check} aria-live="polite">
+          <span className="check-ic" aria-hidden="true">{busy === 'check' ? <i className="spinner" /> : checked?.flash ? '✓' : ''}</span>
+          <span>{busy === 'check' ? 'Checking…' : checked?.flash ? 'Checked' : 'Run check'}</span>
+        </button>
       </header>
       {checked && <p className="last-checked subtle">Last checked {checked.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
 
-      {!ready ? <div className="skel" style={{ height: 220 }} aria-busy="true" /> : items.length === 0 ? (
+      {!ready ? <div aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skel" style={{ height: 18, width: `${64 - i * 12}%`, margin: '34px 0' }} />)}</div> : items.length === 0 ? (
         <EmptyState title="Nothing yet" body="Add one from any issue." action={<Button kind="primary" busy={busy === 'seed'} onClick={seed}>Load demo data</Button>} />
       ) : (
-        <>
-          <div ref={box} className="tl-wrap" tabIndex={0} aria-label="Timeline. Use left and right arrow keys to move between decisions.">
-            <Timeline items={items} sel={current.id} onSelect={setSel} zoom={zoom} width={width} />
-          </div>
-          <p className="tl-hint subtle">← → to move</p>
-          <Detail r={current} nav={nav} onExtended={(id) => { setSel(id); reload(); }} />
-        </>
+        GROUPS.map(([k, label, test]) => {
+          const rows = items.filter(test);
+          if (!rows.length) return null;
+          return (
+            <section key={k} className="sec">
+              <h2 className="sec-label">{label}</h2>
+              <ul className="sec-list">
+                {rows.map((r) => (
+                  <li key={r.id} className={`line ${r.bucket}`} style={{ '--i': n++ }}>
+                    <button className="line-btn" onClick={() => nav('/record/' + r.id)}>
+                      <span className="line-title">{r.description}</span>
+                      <span className="line-status">{statusText(r)}</span>
+                      <span className="line-arrow" aria-hidden="true">→</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })
       )}
     </div>
   );

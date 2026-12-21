@@ -264,9 +264,6 @@ export function createStage({ root, counts }) {
     pointer.x += (pointer.tx - pointer.x) * 0.05; pointer.y += (pointer.ty - pointer.y) * 0.05;
     const sway = reduced ? 0 : 1;
     camera.position.set(camPos.x + pointer.x * 0.9 + Math.sin(now * 0.00032) * 0.09 * sway, camPos.y - pointer.y * 0.45 + Math.sin(now * 0.00041) * 0.05 * sway, camPos.z);
-    // A little roll, only where a shot leans into its subject.
-    const roll = 0.04 * win(t, [0.3, 0.34, 0.43, 0.47]) - 0.055 * win(t, [0.5, 0.54, 0.6, 0.65]) + 0.04 * win(t, [0.7, 0.72, 0.74, 0.76]) + 0.07 * win(t, [0.82, 0.85, 0.87, 0.9]);
-    camera.up.set(Math.sin(roll), Math.cos(roll), 0);
     camera.lookAt(camLook);
     // Keep the subject clear of the captions: shift the lens sideways on the shots that hold text at the left.
     const SHIFTS = [[0.07, 0.12, 0.245, 0.29, 0.1], [0.3, 0.34, 0.435, 0.475, -0.1], [0.5, 0.54, 0.655, 0.695, 0.1], [0.725, 0.755, 0.805, 0.835, -0.1], [0.85, 0.88, 0.92, 0.945, 0.07]];
