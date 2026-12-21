@@ -46,7 +46,7 @@ export function Home({ ctx, nav }) {
           <section data-cap="hero" className="cap hero">
             <p className="t-label lamp">Temporary decisions · for Jira</p>
             <h1 className="hero-mark"><Wordmark /></h1>
-            <p className="t-lead">Record what is temporary and what ends it. Untl reopens it when that happens.</p>
+            <p className="t-lead">For every &ldquo;just <em className="hl">until</em>&hellip;&rdquo; in your project.</p>
           </section>
 
           <section data-cap="workaround" className="cap low">

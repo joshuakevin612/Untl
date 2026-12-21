@@ -415,3 +415,6 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 .tbl tr.overdue .t-status, .tbl tr.due .t-status { color: var(--lamp); }
 .tbl tr.removed td { color: var(--text-3); } .tbl tr.removed .t-title { color: var(--text-3); }
 @media (max-width: 720px) { .tbl .t-end, .tbl thead th:nth-child(3) { display: none; } .tbl td, .tbl thead th { padding-left: 10px; padding-right: 10px; } }
+
+.hl { font-style: normal; font-weight: 600; color: var(--lamp); }
+.cap.hero .t-lead { font-size: clamp(1.25rem, 1.9vw, 1.625rem); max-width: none; color: var(--text-2); }
