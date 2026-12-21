@@ -46,5 +46,6 @@ Covers the three conditions and these edge cases: duplicate events, reopened blo
 - Forge storage has no compare-and-set, so duplicate protection is an in-process lock plus a label check in Jira (`until-<record id>`).
 - The daily job reads all records; fine for a team-sized install.
 - **Rovo agent: built, not enabled.** The agent (`rovo:agent`) and its action (`list-due-action`, handler `listDue`) are in the manifest, pass `forge lint` and are deployed, and use the same rules function as the board. Rovo chat needs a paid Atlassian plan we don't have, so it has not been exercised in chat. The board shows this status. To use it on a Rovo-enabled site: install the app, open Rovo chat, Browse Agents, enable Untl.
+- **Rovo MCP server:** the manifest also exposes `list-due-action` through a `rovo:mcp` module (`until-mcp`), so MCP clients can call it once an admin enables external access. It has not been exercised (no Rovo on our site). Forge asks for an `app.rovo` block from 5 Jan 2027; our Forge CLI (14.2) does not accept that field yet, so add it after upgrading the CLI.
 - The version-released condition is covered by unit tests, not yet by a live event.
 - Out of scope: Confluence macro, GitHub scanning, Slack, MCP, AI detection of temporary decisions, custom workflows.

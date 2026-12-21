@@ -39,6 +39,11 @@ modules:
           type: string
           required: true
           description: The Jira project key, for example PAY.
+  rovo:mcp:
+    - key: until-mcp
+      name: Untl
+      tools:
+        - list-due-action
   rovo:agent:
     - key: until-agent
       name: Untl

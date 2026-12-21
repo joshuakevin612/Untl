@@ -11,7 +11,10 @@ Nothing temporary should become permanent by accident. Untl tracks every "just u
 ## Category
 Apps for Software Teams
 
-## Bonus prize
+## Bonus prizes
+Best app with Atlassian MCP: the manifest exposes the same action through a `rovo:mcp` module (Preview). Not exercised on our site, which has no Rovo.
+
+## Bonus prize (Rovo agent)
 Best Agents (Rovo): the app ships a `rovo:agent` with a `rovo:action`. Note: built and deployed, but not enabled on our site for lack of a paid plan. Consider whether to claim this bonus.
 
 ## Inspiration
