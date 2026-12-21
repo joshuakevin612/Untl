@@ -42,12 +42,13 @@ export function Tabs({ items, value, onChange, label }) {
   );
 }
 
-/* One record as a ruled row. Opens the record; extends in place. */
+/* One record: a single line. Key, title, date. Extend appears on hover. */
 export function RecordRow({ r, onOpen, onExtended, index = 0 }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const b = r.bucket || bucketOf(r);
   const canExtend = !r.cleanupIssueKey && r.state !== 'Removed';
+  const flag = r.needsReview ? 'Review' : r.conditionBroken ? 'Broken' : '';
   const extend = async (reason, newDate) => {
     await call('extend', { id: r.id, reason, newDate });
     toast('Extended to ' + fmtDate(newDate));
@@ -55,32 +56,15 @@ export function RecordRow({ r, onOpen, onExtended, index = 0 }) {
     onExtended?.();
   };
   return (
-    <article className={`row-item ${b}`} style={{ '--i': Math.min(index, 10) }}>
-      <div className="ri-main" role="link" tabIndex={0} onClick={() => onOpen(r)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r)}>
-        <div className="ri-title">
-          <h3>{r.description}</h3>
-          <p className="subtle"><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.cleanupIssueKey ? <>Cleanup <span className="mono">{r.cleanupIssueKey}</span></> : <>Ends when {conditionText(r.condition)}</>}</p>
-        </div>
-        <Badge bucket={b} />
-        <div className="ri-when">
-          <span className="ri-date">{fmtDate(r.backstopDate)}</span>
-          <span className="subtle num">{b === 'removed' ? 'Done' : relative(r)}</span>
-        </div>
-        {b !== 'removed' && <div className={`hair ${b}`} aria-hidden="true"><i style={{ transform: `scaleX(${progress(r)})` }} /></div>}
+    <li className={`ix ${b}`} style={{ '--i': Math.min(index, 12) }}>
+      <div className="ix-line" role="link" tabIndex={0} onClick={() => onOpen(r)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r)}>
+        <span className="ix-key mono">{r.sourceIssueKey}</span>
+        <span className="ix-title">{r.description}{flag && <em>{flag}</em>}</span>
+        {canExtend ? <button className="ix-act" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>{open ? 'Close' : 'Extend'}</button> : <span />}
+        <span className="ix-date num">{fmtDate(r.backstopDate)}</span>
       </div>
-      {(r.needsReview || r.conditionBroken) && (
-        <div className="ri-notes">
-          {r.needsReview && <span className="note">Blocker reopened after it was met.</span>}
-          {r.conditionBroken && <span className="note">End condition no longer exists.</span>}
-        </div>
-      )}
-      {canExtend && (
-        <div className="ri-actions">
-          {!open && <button className="textbtn ri-extend" onClick={() => setOpen(true)}>Extend</button>}
-          <div className={`expand ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
-        </div>
-      )}
-    </article>
+      <div className={`expand ${open ? 'open' : ''}`}><div className="ix-form">{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
+    </li>
   );
 }
 

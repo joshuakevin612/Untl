@@ -6,6 +6,7 @@ import { bucketOf, conditionText, fmtDate, relative, todayISO, useAsync } from '
 
 const withBucket = (r) => ({ ...r, bucket: r.bucket || bucketOf(r) });
 
+const BUCKETS = [['overdue', 'Overdue'], ['due', 'Due'], ['active', 'Active'], ['removed', 'Removed']];
 const FILTERS = [['all', 'All'], ['overdue', 'Overdue'], ['due', 'Due'], ['active', 'Active'], ['removed', 'Removed']];
 
 const summary = (items) => {
@@ -17,7 +18,6 @@ const summary = (items) => {
 export function Board({ ctx, nav, query }) {
   const toast = useToast();
   const { data, error, loading, reload } = useAsync(() => call('dashboard', { projectKey: ctx.projectKey }), [ctx.projectKey]);
-  const [filter, setFilter] = useState(FILTERS.some(([k]) => k === query.f) ? query.f : 'all');
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState('');
   const run = async (name, done) => {
@@ -26,47 +26,39 @@ export function Board({ ctx, nav, query }) {
     setBusy('');
   };
   const items = useMemo(() => (data?.items || []).map(withBucket), [data]);
-  const shown = items.filter((i) => (filter === 'all' || i.bucket === filter) && (i.description + i.sourceIssueKey).toLowerCase().includes(q.toLowerCase()));
+  const shown = items.filter((i) => (i.description + i.sourceIssueKey).toLowerCase().includes(q.toLowerCase()));
   const count = (k) => (k === 'all' ? items.length : items.filter((i) => i.bucket === k).length);
   const extended = (data?.mostExtended || []).map(withBucket);
   const ready = !!data;
 
   if (error) return <ErrorState error={error} onRetry={reload} onHome={() => nav('/')} />;
+  const groups = BUCKETS.map(([k, label]) => ({ k, label, rows: shown.filter((i) => i.bucket === k) })).filter((g) => g.rows.length);
+  let n = 0;
   return (
     <div className="board page">
-      <header className="board-head">
+      <header className="ix-head">
         <h1 className="board-title">Temporary decisions</h1>
-        <p className="board-sub">{ready ? summary(items) : ''}</p>
-      </header>
-
-      <div className="toolbar">
-        <Tabs label="Filter" value={filter} onChange={setFilter} items={FILTERS.map(([id, label]) => ({ id, label, count: ready ? count(id) : undefined }))} />
         <div className="tools">
           <label className="search"><span className="sr">Search</span><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
           <button className="textbtn" disabled={busy === 'runCheck'} onClick={() => run('runCheck', 'Check complete.')}>Run check</button>
         </div>
-      </div>
+      </header>
 
       {!ready ? (
-        <div className="list" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="row-item skeleton" style={{ '--i': i }}><div className="skel" style={{ height: 14, width: `${60 - i * 8}%` }} /><div className="skel" style={{ height: 10, width: '32%', marginTop: 10 }} /></div>)}</div>
-      ) : shown.length === 0 ? (
-        <EmptyState title={items.length ? 'Nothing matches' : 'No temporary decisions yet'} body={items.length ? 'Try a different filter or search.' : 'Add one from any issue.'} action={items.length ? <Button onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</Button> : <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded.')}>Load demo data</Button>} />
+        <div aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="skel" style={{ height: 14, width: `${70 - i * 9}%`, margin: '26px 0' }} />)}</div>
+      ) : groups.length === 0 ? (
+        <EmptyState title={items.length ? 'No matches' : 'Nothing yet'} body={items.length ? 'Try another search.' : 'Add one from any issue.'} action={items.length ? <Button onClick={() => setQ('')}>Clear</Button> : <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded.')}>Load demo data</Button>} />
       ) : (
-        <div className="list" key={filter + q}>
-          {shown.map((r, i) => <RecordRow key={r.id} r={r} index={i} onOpen={() => nav('/record/' + r.id)} onExtended={reload} />)}
-        </div>
-      )}
-
-      {ready && extended.length > 0 && filter === 'all' && !q && (
-        <section className="most">
-          <p className="t-label">Often extended</p>
-          {extended.map((r) => (
-            <button key={r.id} className="most-row" onClick={() => nav('/record/' + r.id)}>
-              <span><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.description}</span>
-              <span className="subtle num">Extended {r.extensions.length}×</span>
-            </button>
+        <div key={q}>
+          {groups.map((g) => (
+            <section key={g.k} className="ix-group">
+              <h2 className="ix-label"><span>{g.label}</span><span className="num">{g.rows.length}</span></h2>
+              <ul className="ix-list">
+                {g.rows.map((r) => <RecordRow key={r.id} r={r} index={n++} onOpen={() => nav('/record/' + r.id)} onExtended={reload} />)}
+              </ul>
+            </section>
           ))}
-        </section>
+        </div>
       )}
     </div>
   );

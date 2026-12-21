@@ -312,3 +312,28 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 .ri-actions .expand, .ri-actions .expand.open { position: static; width: auto; border: 0; padding: 0; background: none; }
 .ri-actions .expand.open > div { padding-bottom: 20px; }
 .amb-floor, .amb-run { bottom: 5vh; }
+
+/* ── v5: an index, not a table. One line per decision, grouped by state. ── */
+.app { max-width: 880px; }
+.ix-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-bottom: 44px; }
+.ix-head .board-title { font: 600 1.5rem/1.2 var(--font); letter-spacing: -.02em; }
+.ix-group { margin-bottom: 44px; }
+.ix-label { display: flex; gap: 12px; align-items: baseline; margin: 0 0 6px; font: 500 12px/1 var(--font); color: var(--text-3); letter-spacing: .02em; }
+.ix-group:has(.overdue) .ix-label, .ix-group:has(.due) .ix-label { color: var(--lamp); }
+.ix-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border-hi); }
+.ix { border-bottom: 1px solid var(--border); animation: rise .5s var(--ease) both; animation-delay: calc(var(--i) * 28ms); }
+.ix-line { position: relative; display: grid; grid-template-columns: 76px minmax(0, 1fr) 64px 112px; align-items: baseline; gap: 20px; padding: 17px 0; cursor: pointer; transition: padding .4s var(--ease); }
+.ix-line::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--lamp); transform: scaleY(0); transition: transform .4s var(--ease); }
+.ix-line:hover { padding-left: 14px; } .ix-line:hover::before { transform: scaleY(1); }
+.ix-key { font-size: 12px; color: var(--text-3); }
+.ix-title { font: 500 16px/1.4 var(--font); color: var(--text); letter-spacing: -.005em; }
+.ix-title em { margin-left: 12px; font-style: normal; font-size: 12px; color: var(--lamp); }
+.ix-date { text-align: right; font-size: 13px; color: var(--text-2); }
+.ix.removed .ix-title, .ix.removed .ix-date { color: var(--text-3); }
+.ix-act { justify-self: end; padding: 0; background: none; border: 0; color: var(--text-2); font: 500 13px/1 var(--font); cursor: pointer; opacity: 0; transition: opacity .25s, color .25s; }
+.ix:hover .ix-act, .ix-act:focus-visible { opacity: 1; } .ix-act:hover { color: var(--lamp); }
+.ix-form { padding: 0 0 22px 96px; }
+.cols, .toolbar { display: none; }
+@media (max-width: 720px) { .ix-line { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; } .ix-key { grid-column: 1 / -1; } .ix-act { opacity: 1; grid-column: 1; justify-self: start; } .ix-date { grid-column: 2; grid-row: 2; } .ix-form { padding-left: 0; } }
+.ix-form { padding: 0 0 0 96px; } .expand.open > .ix-form { padding-bottom: 22px; }
+@media (max-width: 720px) { .ix-form { padding-left: 0; } }
