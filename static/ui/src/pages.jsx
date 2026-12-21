@@ -6,26 +6,16 @@ import { bucketOf, conditionText, fmtDate, relative, todayISO, useAsync } from '
 
 const withBucket = (r) => ({ ...r, bucket: r.bucket || bucketOf(r) });
 
-const GROUPS = [
-  ['attention', 'Needs attention', (r) => r.bucket === 'overdue' || r.bucket === 'due'],
-  ['active', 'On track', (r) => r.bucket === 'active'],
-  ['removed', 'Done', (r) => r.bucket === 'removed'],
-];
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const statusText = (r) => {
-  if (r.bucket === 'removed') return 'Done';
-  if (r.bucket === 'due') return 'Ready to clean up';
-  const d = Math.round((Date.parse(r.backstopDate + 'T00:00:00Z') - Date.parse(todayISO() + 'T00:00:00Z')) / 86400000);
-  if (r.bucket === 'overdue') return `${plural(Math.abs(d), 'day')} overdue`;
-  return d === 0 ? 'Today' : `In ${plural(d, 'day')}`;
-};
+const ORDER = { overdue: 0, due: 1, active: 2, removed: 3 };
+const LABELS = { overdue: 'Overdue', due: 'Due', active: 'Active', removed: 'Removed' };
+const endsWhen = (c) => (c.type === 'issue' ? `${c.issueKey} is Done` : c.type === 'version' ? `Version ${c.versionId} released` : 'Date only');
 
 export function Board({ ctx, nav }) {
   const toast = useToast();
   const { data, error, reload } = useAsync(() => call('dashboard', { projectKey: ctx.projectKey }), [ctx.projectKey]);
   const [busy, setBusy] = useState('');
   const [checked, setChecked] = useState(null); // { at: Date, flash: bool }
-  const items = useMemo(() => (data?.items || []).map(withBucket).sort((a, b) => a.backstopDate.localeCompare(b.backstopDate)), [data]);
+  const items = useMemo(() => (data?.items || []).map(withBucket).sort((a, b) => ORDER[a.bucket] - ORDER[b.bucket] || a.backstopDate.localeCompare(b.backstopDate)), [data]);
   const ready = !!data;
 
   const seed = async () => {
@@ -52,7 +42,6 @@ export function Board({ ctx, nav }) {
   };
 
   if (error) return <ErrorState error={error} onRetry={reload} onHome={() => nav('/')} />;
-  let n = 0;
   return (
     <div className="board page">
       <header className="ix-head">
@@ -64,29 +53,22 @@ export function Board({ ctx, nav }) {
       </header>
       {checked && <p className="last-checked subtle">Last checked {checked.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>}
 
-      {!ready ? <div aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skel" style={{ height: 18, width: `${64 - i * 12}%`, margin: '34px 0' }} />)}</div> : items.length === 0 ? (
+      {!ready ? <div className="skel" style={{ height: 220, marginTop: 40 }} aria-busy="true" /> : items.length === 0 ? (
         <EmptyState title="Nothing yet" body="Add one from any issue." action={<Button kind="primary" busy={busy === 'seed'} onClick={seed}>Load demo data</Button>} />
       ) : (
-        GROUPS.map(([k, label, test]) => {
-          const rows = items.filter(test);
-          if (!rows.length) return null;
-          return (
-            <section key={k} className="sec">
-              <h2 className="sec-label">{label}</h2>
-              <ul className="sec-list">
-                {rows.map((r) => (
-                  <li key={r.id} className={`line ${r.bucket}`} style={{ '--i': n++ }}>
-                    <button className="line-btn" onClick={() => nav('/record/' + r.id)}>
-                      <span className="line-title">{r.description}</span>
-                      <span className="line-status">{statusText(r)}</span>
-                      <span className="line-arrow" aria-hidden="true">→</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <table className="tbl">
+          <thead><tr><th>Decision</th><th>Status</th><th>Ends when</th><th className="r">Backstop date</th></tr></thead>
+          <tbody>
+            {items.map((r, i) => (
+              <tr key={r.id} className={r.bucket} style={{ '--i': i }} tabIndex={0} onClick={() => nav('/record/' + r.id)} onKeyDown={(e) => e.key === 'Enter' && nav('/record/' + r.id)}>
+                <td className="t-title">{r.description}</td>
+                <td className="t-status">{LABELS[r.bucket]}</td>
+                <td className="t-end">{endsWhen(r.condition)}</td>
+                <td className="r num">{fmtDate(r.backstopDate)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   );
