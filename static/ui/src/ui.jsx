@@ -164,27 +164,16 @@ export function RecordCard({ r, onOpen, onExtended, compact }) {
     onExtended?.();
   };
   return (
-    <article className={`card ${onOpen ? 'hover' : ''} ${b === 'overdue' || b === 'due' ? 'flag-' + b : ''}`} onClick={onOpen ? () => onOpen(r) : undefined}>
-      <div className="row between" style={{ alignItems: 'flex-start' }}>
-        <div style={{ minWidth: 0 }}>
-          <h3>{r.description}</h3>
-          <div className="subtle" style={{ marginTop: 2 }}><span className="mono">{r.sourceIssueKey}</span> · until {conditionText(r.condition)}</div>
-        </div>
-        <Badge bucket={b} />
+    <article className={`pcard ${b}`} onClick={onOpen ? () => onOpen(r) : undefined}>
+      <div className="pcard-top">
+        <h3>{r.description}</h3>
+        <span className="subtle num">{fmtDate(r.backstopDate)}</span>
       </div>
-      {b !== 'removed' && (
-        <div style={{ marginTop: 12 }}>
-          <div className={`meter ${b}`} aria-hidden="true"><i style={{ width: `${progress(r) * 100}%` }} /></div>
-          <div className="row between subtle" style={{ marginTop: 4 }}><span>Backstop {fmtDate(r.backstopDate)}</span><span className="num">{relative(r)}</span></div>
-        </div>
-      )}
-      {r.cleanupIssueKey && <div className="subtle" style={{ marginTop: 8 }}>Cleanup task <span className="mono">{r.cleanupIssueKey}</span>{r.state === 'Removed' ? ' is Done' : ' is open'}</div>}
-      {r.needsReview && <div className="notice warn" style={{ marginTop: 8 }}>The blocker was reopened after it was met. Review this decision.</div>}
-      {r.conditionBroken && <div className="notice danger" style={{ marginTop: 8 }}>The end condition is broken: the issue or version no longer exists.</div>}
-      {r.extensions.length > 0 && !compact && <div className="subtle" style={{ marginTop: 8 }}>Extended {r.extensions.length}×</div>}
+      <p className="subtle"><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.cleanupIssueKey ? <>Cleanup <span className="mono">{r.cleanupIssueKey}</span></> : <>Ends when {conditionText(r.condition)}</>}<i className="sep" /><span className={`pstate ${b}`}>{LABEL[b]}</span></p>
+      {(r.needsReview || r.conditionBroken) && <p className="pflag">{r.needsReview ? 'Blocker reopened after it was met.' : 'End condition no longer exists.'}</p>}
       {canExtend && (
         <div onClick={(e) => e.stopPropagation()}>
-          {!open && <Button kind="ghost" style={{ marginTop: 8, marginLeft: -8 }} onClick={() => setOpen(true)}>Extend…</Button>}
+          {!open && <button className="textbtn" style={{ marginTop: 8 }} onClick={() => setOpen(true)}>Extend</button>}
           <div className={`expand ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
         </div>
       )}
