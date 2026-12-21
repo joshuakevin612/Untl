@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { call } from './api';
-import { Badge, Button, CountUp, RecordCard, Skeleton, useToast } from './ui';
+import { Button, RecordCard, Skeleton, useToast } from './ui';
 import { EmptyState, ErrorState, NotFound } from './states';
 import { bucketOf, conditionText, fmtDate, relative, todayISO, useAsync } from './util';
 
@@ -9,9 +9,16 @@ const withBucket = (r) => ({ ...r, bucket: r.bucket || bucketOf(r) });
 const FILTERS = [['all', 'All'], ['overdue', 'Overdue'], ['due', 'Due'], ['active', 'Active'], ['removed', 'Removed']];
 
 export function Board({ ctx, nav, query }) {
+  const toast = useToast();
   const { data, error, loading, reload } = useAsync(() => call('dashboard', { projectKey: ctx.projectKey }), [ctx.projectKey]);
   const [filter, setFilter] = useState(FILTERS.some(([k]) => k === query.f) ? query.f : 'all');
   const [q, setQ] = useState('');
+  const [busy, setBusy] = useState('');
+  const run = async (name, done) => {
+    setBusy(name);
+    try { await call(name, { projectKey: ctx.projectKey }); toast(done); reload(); } catch (e) { toast(e.message || 'Something went wrong', 'error'); }
+    setBusy('');
+  };
   const items = useMemo(() => (data?.items || []).map(withBucket), [data]);
   const shown = items.filter((i) => (filter === 'all' || i.bucket === filter) && (i.description + i.sourceIssueKey).toLowerCase().includes(q.toLowerCase()));
   const count = (k) => (k === 'all' ? items.length : items.filter((i) => i.bucket === k).length);
@@ -20,13 +27,14 @@ export function Board({ ctx, nav, query }) {
   if (error) return <ErrorState error={error} onRetry={reload} onHome={() => nav('/')} />;
   return (
     <div className="page stack">
-      <div className="row between"><div><span className="eyebrow">Board</span><h2>Temporary decisions</h2></div>
-        <input className="input" style={{ width: 220 }} placeholder="Search description or issue" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      <div className="row between"><div><span className="eyebrow">Board</span><h2 className="stage-title">Temporary decisions</h2></div>
+        <div className="row"><Button kind="ghost" busy={busy === 'runCheck'} onClick={() => run('runCheck', 'Daily check complete.')}>Run daily check</Button><Button busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded. Close the demo blocker to watch it trigger.')}>Load demo data</Button></div></div>
+      <input className="input" style={{ maxWidth: 320 }} placeholder="Search description or issue" aria-label="Search" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="seg" role="group" aria-label="Filter">
         {FILTERS.map(([k, l]) => <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} <span className="subtle num">{loading && !data ? '' : count(k)}</span></button>)}
       </div>
       {loading && !data ? <Skeleton /> : shown.length === 0 ? (
-        <EmptyState title={items.length ? 'Nothing matches' : 'No temporary decisions yet'} body={items.length ? 'Try a different filter or search.' : 'Records you add from an issue panel appear here.'} action={items.length ? <Button onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</Button> : <Button kind="primary" onClick={() => nav('/')}>Load demo data</Button>} />
+        <EmptyState title={items.length ? 'Nothing matches' : 'No temporary decisions yet'} body={items.length ? 'Try a different filter or search.' : 'Records you add from an issue panel appear here.'} action={items.length ? <Button onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</Button> : <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded.')}>Load demo data</Button>} />
       ) : (
         <div className="stack-sm stagger" key={filter + q}>
           {shown.map((r, i) => <div key={r.id} style={{ '--i': Math.min(i, 8) }}><RecordCard r={r} onOpen={() => nav('/record/' + r.id)} onExtended={reload} /></div>)}
