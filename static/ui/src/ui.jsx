@@ -1,0 +1,147 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { call } from './api';
+import { bucketOf, conditionText, fmtDate, progress, relative } from './util';
+
+export const Logo = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+    <circle cx="8" cy="8" r="5.5" stroke="#fff" strokeWidth="2" />
+    <path d="M8 5v3.2l2 1.3" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
+export const Spinner = () => <span className="spinner" role="status" aria-label="Loading" />;
+
+export function Button({ kind = 'subtle', busy, children, className = '', ...p }) {
+  return (
+    <button className={`btn ${kind} ${className}`} disabled={busy || p.disabled} {...p}>
+      {busy && <Spinner />}{children}
+    </button>
+  );
+}
+
+const LABEL = { overdue: 'Overdue', due: 'Due', active: 'Active', removed: 'Removed' };
+export const Badge = ({ bucket }) => <span className={`badge ${bucket}`}><span className="dot" />{LABEL[bucket]}</span>;
+
+/* Count-up that respects reduced motion */
+export function CountUp({ to }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || to === 0) { setV(to); return; }
+    let raf, t0;
+    const step = (t) => {
+      t0 ??= t;
+      const k = Math.min(1, (t - t0) / 700);
+      setV(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>{v}</>;
+}
+
+export function Skeleton({ lines = 3, h = 72 }) {
+  return (
+    <div className="stack-sm" aria-busy="true" aria-label="Loading">
+      {Array.from({ length: lines }, (_, i) => <div key={i} className="skel" style={{ height: h, borderRadius: 8 }} />)}
+    </div>
+  );
+}
+
+/* Toasts */
+const ToastCtx = createContext(() => {});
+export const useToast = () => useContext(ToastCtx);
+export function ToastProvider({ children }) {
+  const [items, setItems] = useState([]);
+  const id = useRef(0);
+  const push = useCallback((text, kind = 'ok') => {
+    const k = ++id.current;
+    setItems((x) => [...x, { k, text, kind }]);
+    setTimeout(() => setItems((x) => x.filter((i) => i.k !== k)), 4000);
+  }, []);
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div className="toasts" role="status" aria-live="polite">
+        {items.map((t) => <div key={t.k} className={`toast ${t.kind}`}>{t.text}</div>)}
+      </div>
+    </ToastCtx.Provider>
+  );
+}
+
+/* Extend form with inline validation */
+export function ExtendForm({ record, onSubmit, onCancel }) {
+  const [reason, setReason] = useState('');
+  const [date, setDate] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [serverErr, setServerErr] = useState('');
+  const min = new Date(Math.max(Date.now(), Date.parse(record.backstopDate)) + 86400000).toISOString().slice(0, 10);
+  const reasonErr = reason.trim().length < 5 ? 'Give a reason of at least 5 characters.' : '';
+  const dateErr = !date ? 'Pick a new backstop date.' : date < min ? 'Must be later than the current backstop.' : '';
+  const submit = async (e) => {
+    e.preventDefault(); setTouched(true); setServerErr('');
+    if (reasonErr || dateErr) return;
+    setBusy(true);
+    try { await onSubmit(reason, date); } catch (err) { setServerErr(err.message); setBusy(false); }
+  };
+  return (
+    <form onSubmit={submit} className="stack-sm" noValidate style={{ paddingTop: 12 }}>
+      <div className="row" style={{ alignItems: 'flex-start' }}>
+        <div className="field" style={{ flex: 2, minWidth: 180 }}>
+          <label htmlFor={`rs-${record.id}`}>Why does this need to stay?</label>
+          <input id={`rs-${record.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={touched && !!reasonErr} placeholder="e.g. Vendor delayed the migration" />
+          {touched && reasonErr && <span className="field-err">{reasonErr}</span>}
+        </div>
+        <div className="field" style={{ flex: 1, minWidth: 140 }}>
+          <label htmlFor={`dt-${record.id}`}>New backstop date</label>
+          <input id={`dt-${record.id}`} type="date" className="input" min={min} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={touched && !!dateErr} />
+          {touched && dateErr && <span className="field-err">{dateErr}</span>}
+        </div>
+      </div>
+      {serverErr && <div className="notice danger" role="alert">{serverErr}</div>}
+      <div className="row"><Button kind="primary" type="submit" busy={busy}>Extend</Button><Button kind="ghost" type="button" onClick={onCancel}>Cancel</Button></div>
+    </form>
+  );
+}
+
+/* One record, used on the board and in the issue panel */
+export function RecordCard({ r, onOpen, onExtended, compact }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const b = r.bucket || bucketOf(r);
+  const canExtend = !r.cleanupIssueKey && r.state !== 'Removed';
+  const extend = async (reason, newDate) => {
+    await call('extend', { id: r.id, reason, newDate });
+    toast('Extended to ' + fmtDate(newDate));
+    setOpen(false);
+    onExtended?.();
+  };
+  return (
+    <article className={`card ${onOpen ? 'hover' : ''} ${b === 'overdue' || b === 'due' ? 'flag-' + b : ''}`} onClick={onOpen ? () => onOpen(r) : undefined}>
+      <div className="row between" style={{ alignItems: 'flex-start' }}>
+        <div style={{ minWidth: 0 }}>
+          <h3>{r.description}</h3>
+          <div className="subtle" style={{ marginTop: 2 }}><span className="mono">{r.sourceIssueKey}</span> · until {conditionText(r.condition)}</div>
+        </div>
+        <Badge bucket={b} />
+      </div>
+      {b !== 'removed' && (
+        <div style={{ marginTop: 12 }}>
+          <div className={`meter ${b}`} aria-hidden="true"><i style={{ width: `${progress(r) * 100}%` }} /></div>
+          <div className="row between subtle" style={{ marginTop: 4 }}><span>Backstop {fmtDate(r.backstopDate)}</span><span className="num">{relative(r)}</span></div>
+        </div>
+      )}
+      {r.cleanupIssueKey && <div className="subtle" style={{ marginTop: 8 }}>Cleanup task <span className="mono">{r.cleanupIssueKey}</span>{r.state === 'Removed' ? ' is Done' : ' is open'}</div>}
+      {r.needsReview && <div className="notice warn" style={{ marginTop: 8 }}>The blocker was reopened after it was met. Review this decision.</div>}
+      {r.conditionBroken && <div className="notice danger" style={{ marginTop: 8 }}>The end condition is broken: the issue or version no longer exists.</div>}
+      {r.extensions.length > 0 && !compact && <div className="subtle" style={{ marginTop: 8 }}>Extended {r.extensions.length}×</div>}
+      {canExtend && (
+        <div onClick={(e) => e.stopPropagation()}>
+          {!open && <Button kind="ghost" style={{ marginTop: 8, marginLeft: -8 }} onClick={() => setOpen(true)}>Extend…</Button>}
+          <div className={`expand ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
+        </div>
+      )}
+    </article>
+  );
+}

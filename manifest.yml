@@ -1,0 +1,80 @@
+modules:
+  jira:issuePanel:
+    - key: until-panel
+      resource: ui
+      resolver:
+        function: resolver
+      viewportSize: medium
+      title: Until
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  jira:projectPage:
+    - key: until-dashboard
+      resource: ui
+      resolver:
+        function: resolver
+      title: Until
+  trigger:
+    - key: jira-events
+      function: on-event
+      events:
+        - avi:jira:updated:issue
+        - avi:jira:deleted:issue
+        - avi:jira:released:version
+        - avi:jira:updated:version
+        - avi:jira:deleted:version
+  scheduledTrigger:
+    - key: daily-check
+      function: daily
+      interval: day
+  action:
+    - key: list-due-action
+      name: List temporary decisions
+      function: list-due
+      actionVerb: GET
+      description: Lists temporary decisions in a Jira project that are active, due or
+        overdue, limited to issues the current user can view.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example PAY.
+  rovo:agent:
+    - key: until-agent
+      name: Until
+      description: Answers which temporary decisions are due or overdue in a Jira project.
+      prompt: |
+        You are Until, an assistant for software teams. You report on temporary decisions
+        (disabled tests, extra access, hardcoded values, skipped reviews) tracked in Jira.
+        When asked what is due, overdue or active, call the list-due-action action with the project key
+        and summarise the result: the item, its owner, its end condition and how late it is.
+        If no project is given, ask for the project key. Never guess; if the action returns nothing,
+        say there is nothing visible to the user.
+      conversationStarters:
+        - What temporary things are due in this project?
+        - What is overdue?
+      actions:
+        - list-due-action
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: on-event
+      handler: index.onEvent
+    - key: daily
+      handler: index.daily
+    - key: list-due
+      handler: index.listDue
+resources:
+  - key: ui
+    path: static/ui/dist
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - storage:app
+app:
+  id: ari:cloud:ecosystem::app/6618e0e3-5df6-4f59-ad2a-8b81d6dca341
+  runtime:
+    name: nodejs22.x
