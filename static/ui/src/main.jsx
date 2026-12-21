@@ -27,12 +27,14 @@ function Header({ route, go, project }) {
   }, [active]);
   return (
     <header className={`header ${route.segs.length ? 'solid' : ''}`}>
-      <button className="brand" onClick={() => go('/')} aria-label="Untl home"><Wordmark /></button>
-      <nav className="nav" aria-label="Primary">
-        {ITEMS.map((it) => <button key={it.id} ref={(el) => (refs.current[it.id] = el)} aria-current={active === it.id ? 'true' : undefined} onClick={() => go(it.path)}>{it.label}</button>)}
-        <span className="nav-line" style={{ width: line.w, transform: `translateX(${line.x}px)`, opacity: line.on ? 1 : 0 }} />
-        <span className="key">{project}</span>
-      </nav>
+      <div className="head-l">
+        <button className="brand" onClick={() => go('/')} aria-label="Untl home"><Wordmark /></button>
+        <nav className="nav" aria-label="Primary">
+          {ITEMS.map((it) => <button key={it.id} ref={(el) => (refs.current[it.id] = el)} aria-current={active === it.id ? 'true' : undefined} onClick={() => go(it.path)}>{it.label}</button>)}
+          <span className="nav-line" style={{ width: line.w, transform: `translateX(${line.x}px)`, opacity: line.on ? 1 : 0 }} />
+        </nav>
+      </div>
+      <span className="proj">{project}</span>
     </header>
   );
 }
@@ -71,6 +73,7 @@ function App() {
 
   return (
     <>
+      {!home && <div className="ambient" aria-hidden="true"><i className="amb-cone" /><i className="amb-floor" /><i className="amb-run" /></div>}
       <Header route={route} go={go} project={ctx.projectKey} />
       <div className={`app ${home ? 'wide' : ''}`}><main key={path}>{page}</main></div>
       {veil && <div className={`veil ${veil}`} aria-hidden="true" />}

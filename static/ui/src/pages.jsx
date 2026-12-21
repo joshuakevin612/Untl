@@ -10,11 +10,8 @@ const FILTERS = [['all', 'All'], ['overdue', 'Overdue'], ['due', 'Due'], ['activ
 
 const summary = (items) => {
   const n = (k) => items.filter((i) => i.bucket === k).length;
-  if (!items.length) return 'Nothing recorded yet.';
-  const parts = [`${items.length} recorded`];
-  if (n('overdue')) parts.push(`${n('overdue')} past the backstop date`);
-  if (n('due')) parts.push(`${n('due')} ready for cleanup`);
-  return parts.join(' · ');
+  const need = n('overdue') + n('due');
+  return need ? `${need} need${need === 1 ? 's' : ''} attention` : items.length ? 'All on track' : '';
 };
 
 export function Board({ ctx, nav, query }) {
@@ -38,26 +35,22 @@ export function Board({ ctx, nav, query }) {
   return (
     <div className="board page">
       <header className="board-head">
-        <div>
-          <h1 className="board-title">Temporary decisions</h1>
-          <p className="board-sub muted">{ready ? summary(items) : 'Loading…'}</p>
-        </div>
-        <div className="row">
-          <Button kind="ghost" busy={busy === 'runCheck'} onClick={() => run('runCheck', 'Daily check complete.')}>Run daily check</Button>
-          <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded. Close the demo blocker to watch it trigger.')}>Load demo data</Button>
-        </div>
+        <h1 className="board-title">Temporary decisions</h1>
+        <p className="board-sub">{ready ? summary(items) : ''}</p>
       </header>
 
       <div className="toolbar">
         <Tabs label="Filter" value={filter} onChange={setFilter} items={FILTERS.map(([id, label]) => ({ id, label, count: ready ? count(id) : undefined }))} />
-        <label className="search"><span className="sr">Search</span><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <div className="tools">
+          <label className="search"><span className="sr">Search</span><input placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          <button className="textbtn" disabled={busy === 'runCheck'} onClick={() => run('runCheck', 'Check complete.')}>Run check</button>
+        </div>
       </div>
-      {ready && shown.length > 0 && <div className="cols" aria-hidden="true"><span>Decision</span><span>Status</span><span>Backstop date</span><span /></div>}
 
       {!ready ? (
         <div className="list" aria-busy="true">{[0, 1, 2, 3].map((i) => <div key={i} className="row-item skeleton" style={{ '--i': i }}><div className="skel" style={{ height: 14, width: `${60 - i * 8}%` }} /><div className="skel" style={{ height: 10, width: '32%', marginTop: 10 }} /></div>)}</div>
       ) : shown.length === 0 ? (
-        <EmptyState title={items.length ? 'Nothing matches' : 'No temporary decisions yet'} body={items.length ? 'Try a different filter or search.' : 'Records you add from an issue panel appear here.'} action={items.length ? <Button onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</Button> : <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded.')}>Load demo data</Button>} />
+        <EmptyState title={items.length ? 'Nothing matches' : 'No temporary decisions yet'} body={items.length ? 'Try a different filter or search.' : 'Add one from any issue.'} action={items.length ? <Button onClick={() => { setFilter('all'); setQ(''); }}>Clear filters</Button> : <Button kind="primary" busy={busy === 'seedDemo'} onClick={() => run('seedDemo', 'Demo data loaded.')}>Load demo data</Button>} />
       ) : (
         <div className="list" key={filter + q}>
           {shown.map((r, i) => <RecordRow key={r.id} r={r} index={i} onOpen={() => nav('/record/' + r.id)} onExtended={reload} />)}
@@ -66,7 +59,7 @@ export function Board({ ctx, nav, query }) {
 
       {ready && extended.length > 0 && filter === 'all' && !q && (
         <section className="most">
-          <p className="t-label">Most extended</p>
+          <p className="t-label">Often extended</p>
           {extended.map((r) => (
             <button key={r.id} className="most-row" onClick={() => nav('/record/' + r.id)}>
               <span><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.description}</span>
@@ -105,7 +98,7 @@ export function RecordPage({ id, nav }) {
       {r.needsReview && <div className="notice warn">The blocker was reopened after it was met. Review this decision.</div>}
       {r.conditionBroken && <div className="notice danger">The end condition is broken: the issue or version no longer exists.</div>}
       <RecordExtend r={r} onExtended={reload} />
-      <section className="stack-sm"><h3>History</h3>
+      <section className="stack-sm"><h3 className="t-label">History</h3>
         <div className="timeline">
           {events.map((e, i) => (
             <div key={i} className={`tl-item ${e.tone}`} style={{ animationDelay: `${i * 60}ms` }}>
@@ -114,7 +107,7 @@ export function RecordPage({ id, nav }) {
           ))}
         </div>
       </section>
-      <p className="subtle">Removed means the cleanup task is Done. It does not prove the code or access was removed.</p>
+      <p className="subtle">Removed means the cleanup task is Done.</p>
     </div>
   );
 }

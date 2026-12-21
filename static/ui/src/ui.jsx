@@ -59,26 +59,24 @@ export function RecordRow({ r, onOpen, onExtended, index = 0 }) {
       <div className="ri-main" role="link" tabIndex={0} onClick={() => onOpen(r)} onKeyDown={(e) => e.key === 'Enter' && onOpen(r)}>
         <div className="ri-title">
           <h3>{r.description}</h3>
-          <p className="subtle"><span className="mono">{r.sourceIssueKey}</span><i className="sep" />Until {conditionText(r.condition)}{r.extensions.length > 0 && <><i className="sep" />Extended {r.extensions.length}×</>}</p>
+          <p className="subtle"><span className="mono">{r.sourceIssueKey}</span><i className="sep" />{r.cleanupIssueKey ? <>Cleanup <span className="mono">{r.cleanupIssueKey}</span></> : <>Ends when {conditionText(r.condition)}</>}</p>
         </div>
         <Badge bucket={b} />
         <div className="ri-when">
           <span className="ri-date">{fmtDate(r.backstopDate)}</span>
-          <span className="subtle num">{b === 'removed' ? 'Cleanup done' : relative(r)}</span>
+          <span className="subtle num">{b === 'removed' ? 'Done' : relative(r)}</span>
         </div>
-        <span className="ri-arrow" aria-hidden="true">→</span>
+        {b !== 'removed' && <div className={`hair ${b}`} aria-hidden="true"><i style={{ transform: `scaleX(${progress(r)})` }} /></div>}
       </div>
-      {b !== 'removed' && <div className={`hair ${b}`} aria-hidden="true"><i style={{ transform: `scaleX(${progress(r)})` }} /></div>}
-      {(r.needsReview || r.conditionBroken || r.cleanupIssueKey) && (
+      {(r.needsReview || r.conditionBroken) && (
         <div className="ri-notes">
-          {r.cleanupIssueKey && <span className="subtle">Cleanup task <span className="mono">{r.cleanupIssueKey}</span>{r.state === 'Removed' ? ' is Done' : ' is open'}</span>}
-          {r.needsReview && <span className="note warn">The blocker was reopened after it was met. Review this decision.</span>}
-          {r.conditionBroken && <span className="note danger">The end condition is broken: the issue or version no longer exists.</span>}
+          {r.needsReview && <span className="note">Blocker reopened after it was met.</span>}
+          {r.conditionBroken && <span className="note">End condition no longer exists.</span>}
         </div>
       )}
       {canExtend && (
         <div className="ri-actions">
-          {!open && <button className="textbtn" onClick={() => setOpen(true)}>Extend <span aria-hidden="true">→</span></button>}
+          {!open && <button className="textbtn ri-extend" onClick={() => setOpen(true)}>Extend</button>}
           <div className={`expand ${open ? 'open' : ''}`}><div>{open && <ExtendForm record={r} onSubmit={extend} onCancel={() => setOpen(false)} />}</div></div>
         </div>
       )}
@@ -153,12 +151,12 @@ export function ExtendForm({ record, onSubmit, onCancel }) {
     <form onSubmit={submit} className="stack-sm" noValidate style={{ paddingTop: 12 }}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
         <div className="field" style={{ flex: 2, minWidth: 180 }}>
-          <label htmlFor={`rs-${record.id}`}>Why does this need to stay?</label>
-          <input id={`rs-${record.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={touched && !!reasonErr} placeholder="e.g. Vendor delayed the migration" />
+          <label htmlFor={`rs-${record.id}`}>Reason</label>
+          <input id={`rs-${record.id}`} className="input" value={reason} onChange={(e) => setReason(e.target.value)} aria-invalid={touched && !!reasonErr} placeholder="Why does this need to stay?" />
           {touched && reasonErr && <span className="field-err">{reasonErr}</span>}
         </div>
         <div className="field" style={{ flex: 1, minWidth: 140 }}>
-          <label htmlFor={`dt-${record.id}`}>New backstop date</label>
+          <label htmlFor={`dt-${record.id}`}>New date</label>
           <input id={`dt-${record.id}`} type="date" className="input" min={min} value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={touched && !!dateErr} />
           {touched && dateErr && <span className="field-err">{dateErr}</span>}
         </div>

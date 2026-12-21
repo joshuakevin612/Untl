@@ -256,3 +256,59 @@ h3 { font-size: 14px; line-height: 20px; font-weight: 600; }
 .field-err { color: var(--text-2); } .input[aria-invalid="true"] { border-color: var(--lamp); }
 .facts dd .badge { font-size: 14px; }
 @media (max-width: 780px) { .cols { display: none; } }
+
+/* ── v4: square controls, one header, ambient lamp on every page ── */
+.btn, .btn.lg, .cta, .seg, .key { border-radius: 3px; }
+.cta { height: 52px; padding: 0 30px; box-shadow: none; } .cta:hover { box-shadow: none; transform: none; background: var(--lamp-bright); }
+.btn { height: 32px; padding: 0 14px; } .btn.subtle { background: none; border-color: var(--border-hi); } .btn.subtle:hover:not(:disabled) { border-color: var(--lamp); color: var(--lamp); transform: none; }
+.btn:hover:not(:disabled) { transform: none; }
+.header { justify-content: space-between; padding: 22px var(--edge) 30px; }
+.head-l { display: flex; align-items: center; gap: 44px; }
+.nav { gap: 26px; } .nav-line { bottom: 0; }
+.proj { font: 500 12px/1 var(--mono); letter-spacing: .08em; color: var(--text-3); }
+.header.solid { padding-bottom: 18px; }
+.app { max-width: 940px; padding-top: 104px; }
+.board-head { display: block; padding-bottom: 26px; } .board-title { font-size: 1.625rem; }
+.board-sub { margin-top: 6px; font-size: 14px; color: var(--text-2); }
+.toolbar { align-items: center; } .tools { display: flex; align-items: center; gap: 22px; padding-bottom: 8px; }
+.tools .search { margin: 0; } .tools .textbtn { color: var(--text-2); } .tools .textbtn:hover { color: var(--lamp); }
+.tab { padding-bottom: 14px; }
+.cols { display: none; }
+.ri-main { grid-template-columns: minmax(0, 1fr) 90px 140px; gap: 24px; padding: 20px 0 18px; }
+.ri-title h3 { font-size: 15px; font-weight: 600; color: var(--text); } .ri-title p { font-size: 12px; margin-top: 4px; }
+.ri-when { align-items: flex-start; } .ri-date { color: var(--text-2); font-size: 13px; }
+.row-item.overdue .ri-title h3, .row-item.due .ri-title h3 { color: var(--text); }
+.row-item { position: relative; }
+.ri-actions { position: absolute; right: 0; top: 18px; padding: 0; } .ri-actions .expand { position: absolute; right: 0; top: 30px; width: min(560px, 90vw); z-index: 5; background: var(--bg-raised); border: 0; box-shadow: none; }
+.ri-actions .expand.open { border: 1px solid var(--border-hi); padding: 0 16px; } .ri-actions .expand > div { padding: 0; }
+.ri-extend { opacity: 0; transform: translateX(6px); transition: opacity .3s, transform .4s var(--ease); font-size: 13px; }
+.row-item:hover .ri-extend, .ri-extend:focus-visible { opacity: 1; transform: none; }
+.ri-main { padding-right: 70px; grid-template-columns: minmax(0, 1fr) 90px 130px; }
+.ri-notes { padding: 0 0 14px; } .note { font-size: 12px; }
+.most { margin-top: 32px; } .most-row { font-size: 14px; padding: 13px 0; }
+.rec-title { font-size: 1.75rem; }
+
+/* Ambient lamp: slow, low-contrast, behind the content. Mirrors the landing scene. */
+.ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.amb-cone { position: absolute; left: 50%; top: -20vh; width: 130vw; height: 95vh; margin-left: -65vw; background: radial-gradient(ellipse 42% 62% at 50% 0%, rgba(242, 201, 138, .15), rgba(242, 201, 138, .05) 55%, transparent 78%); opacity: .8; }
+.amb-floor { position: absolute; left: 0; right: 0; bottom: 14vh; height: 1px; background: linear-gradient(90deg, transparent, rgba(242, 201, 138, .32) 18%, rgba(242, 201, 138, .32) 82%, transparent); }
+.amb-run { position: absolute; left: 0; bottom: 14vh; width: 22vw; height: 1px; margin-bottom: 0; background: linear-gradient(90deg, transparent, var(--lamp-bright), transparent); opacity: 0; }
+.app, .header { position: relative; z-index: 2; } .header { position: fixed; z-index: 60; }
+@media (prefers-reduced-motion: no-preference) {
+  .amb-cone { animation: lamp-drift 26s ease-in-out infinite alternate, lamp-breathe 9s ease-in-out infinite; }
+  .amb-floor { animation: floor-sway 18s ease-in-out infinite alternate; }
+  .amb-run { animation: run 11s cubic-bezier(.45, 0, .2, 1) infinite; }
+  .hair.due i, .hair.overdue i { animation: grow 1.2s var(--ease) both, hair-pulse 5s ease-in-out 1.6s infinite; }
+  .ri-title h3 { transition: transform .5s var(--ease); } .ri-main:hover .ri-title h3 { transform: translateX(2px); }
+}
+@keyframes lamp-drift { from { transform: translateX(-7vw); } to { transform: translateX(7vw); } }
+@keyframes lamp-breathe { 0%, 100% { opacity: .62; } 50% { opacity: 1; } }
+@keyframes floor-sway { from { transform: translateY(0) scaleX(.94); } to { transform: translateY(-1.2vh) scaleX(1); } }
+@keyframes run { 0% { transform: translateX(-30vw); opacity: 0; } 12% { opacity: .9; } 70% { opacity: .9; } 100% { transform: translateX(110vw); opacity: 0; } }
+@keyframes hair-pulse { 0%, 100% { opacity: .45; } 50% { opacity: .9; } }
+@media (max-width: 780px) { .head-l { gap: 20px; } .ri-main { grid-template-columns: minmax(0, 1fr) auto; padding-right: 0; } .ri-actions { position: static; } .ri-extend { opacity: 1; transform: none; } }
+
+.ri-actions { position: static; } .ri-extend { position: absolute; right: 0; top: 20px; }
+.ri-actions .expand, .ri-actions .expand.open { position: static; width: auto; border: 0; padding: 0; background: none; }
+.ri-actions .expand.open > div { padding-bottom: 20px; }
+.amb-floor, .amb-run { bottom: 5vh; }
