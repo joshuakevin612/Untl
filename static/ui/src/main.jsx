@@ -34,7 +34,6 @@ function Header({ route, go, project }) {
           <span className="nav-line" style={{ width: line.w, transform: `translateX(${line.x}px)`, opacity: line.on ? 1 : 0 }} />
         </nav>
       </div>
-      <span className="proj">{project}</span>
     </header>
   );
 }
