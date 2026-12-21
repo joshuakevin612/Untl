@@ -70,6 +70,12 @@ export function Board({ ctx, nav }) {
           </tbody>
         </table>
       )}
+      {ready && (
+        <aside className="rovo-note" aria-label="Rovo agent status">
+          <span className="rovo-tag">Rovo agent</span>
+          <p>Built and wired to this board's data, but not enabled yet. Rovo chat needs a paid Atlassian plan we don't have yet.</p>
+        </aside>
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ Nothing temporary should become permanent by accident. Untl tracks every "just u
 Apps for Software Teams
 
 ## Bonus prize
-Best Agents (Rovo). The app ships a `rovo:agent` with a `rovo:action`.
+Best Agents (Rovo): the app ships a `rovo:agent` with a `rovo:action`. Note: built and deployed, but not enabled on our site for lack of a paid plan. Consider whether to claim this bonus.
 
 ## Inspiration
 Every team has them: a test disabled "just until the migration lands", admin access granted "just for the audit", a hardcoded value, a skipped review. The reminder to undo them lives in someone's head, and it fades. The workaround quietly becomes the system. We wanted Jira itself to remember, and to act when the moment comes.
@@ -71,7 +71,7 @@ Untl is built entirely on Atlassian Forge and integrates with Jira and Rovo. It 
 3. Open the board and click **Run check**.
 4. Close the blocker issue to watch a cleanup task appear.
 5. Open an issue, then Apps menu > **Untl** to add a decision.
-6. Rovo: ask the Untl agent "What is overdue?" (needs a site with Rovo).
+6. Rovo (optional, needs a Rovo-enabled site): Rovo chat > Browse Agents > enable Untl, then ask "What is overdue?".
 
 ## Links
 - Code: https://github.com/joshuakevin612/Untl (currently private; make it public or add judges as collaborators)

@@ -31,7 +31,7 @@ forge deploy
 forge install           # choose Jira and your site
 ```
 
-Then open any Jira project, go to **Untl** in the project sidebar, and click **Load demo data** (shown when the board is empty). This creates a blocker issue, three source issues and three records (issue, version and date conditions). Close the blocker issue to watch the cleanup task appear, or click **Run check** on the board to trigger the overdue date item. Open the Rovo chat and ask the Untl agent "What is overdue?".
+Then open any Jira project, go to **Untl** in the project sidebar, and click **Load demo data** (shown when the board is empty). This creates a blocker issue, three source issues and three records (issue, version and date conditions). Close the blocker issue to watch the cleanup task appear, or click **Run check** on the board to trigger the overdue date item. On a Rovo-enabled site you can also open Rovo chat and ask the Untl agent "What is overdue?".
 
 ## Tests
 
@@ -45,5 +45,6 @@ Covers the three conditions and these edge cases: duplicate events, reopened blo
 
 - Forge storage has no compare-and-set, so duplicate protection is an in-process lock plus a label check in Jira (`until-<record id>`).
 - The daily job reads all records; fine for a team-sized install.
-- The Rovo agent passes `forge lint` but has not been exercised in Rovo chat (the demo site had no Rovo). The version-released condition is covered by unit tests, not yet by a live event.
+- **Rovo agent: built, not enabled.** The agent (`rovo:agent`) and its action (`list-due-action`, handler `listDue`) are in the manifest, pass `forge lint` and are deployed, and use the same rules function as the board. Rovo chat needs a paid Atlassian plan we don't have, so it has not been exercised in chat. The board shows this status. To use it on a Rovo-enabled site: install the app, open Rovo chat, Browse Agents, enable Untl.
+- The version-released condition is covered by unit tests, not yet by a live event.
 - Out of scope: Confluence macro, GitHub scanning, Slack, MCP, AI detection of temporary decisions, custom workflows.
