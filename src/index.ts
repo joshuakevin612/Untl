@@ -5,6 +5,7 @@ import {
   dailyCheck,
   dashboard,
   dueForAgent,
+  type AgentStatus,
   extendRecord,
   onIssueEvent,
   onVersionEvent,
@@ -90,8 +91,18 @@ export async function daily() {
   }
 }
 
-/** Rovo action. Runs as the asking user so the answer respects their permissions. */
-export async function listDue(payload: { projectKey: string }) {
-  const items = await dueForAgent(await deps('user'), String(payload.projectKey).toUpperCase());
-  return { count: items.length, items };
+/** Rovo action and MCP tool. Runs as the asking user so the answer respects their permissions. */
+export async function listDue(payload: { projectKey?: string; status?: string }, context?: any) {
+  const raw = payload?.projectKey ?? context?.extension?.project?.key ?? '';
+  const projectKey = String(raw).trim().toUpperCase() || undefined;
+  const allowed = ['attention', 'due', 'overdue', 'active', 'all'];
+  const status = (allowed.includes(String(payload?.status)) ? payload.status : 'attention') as AgentStatus;
+  const items = await dueForAgent(await deps('user'), projectKey, status);
+  return {
+    count: items.length,
+    project: projectKey ?? 'all projects you can see',
+    filter: status === 'attention' ? 'due or overdue' : status,
+    items,
+    note: items.length ? 'Owners are Atlassian account IDs.' : 'Nothing matches that filter for projects and issues you can view.',
+  };
 }

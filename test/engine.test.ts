@@ -158,6 +158,15 @@ describe('edge cases', () => {
     expect(d.counts).toEqual({ active: 0, due: 0, overdue: 0, removed: 0 });
     expect(await dueForAgent(deps, 'PAY')).toEqual([]);
   });
+
+  it('F. the agent answer works without a project and with a status filter', async () => {
+    await createRecord(deps, { ...base, sourceIssueKey: 'PAY-2', condition: { type: 'date' }, backstopDate: '2026-12-20' }, 'owner');
+    const all = await dueForAgent(deps, undefined);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ issue: 'PAY-2', endsWhen: 'a set date', project: 'PAY' });
+    expect(await dueForAgent(deps, 'PAY', 'active')).toEqual([]);
+    expect(await dueForAgent(deps, 'OTHER')).toEqual([]);
+  });
 });
 
 describe('extensions', () => {

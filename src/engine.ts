@@ -156,17 +156,24 @@ export async function dashboard(deps: Deps, projectKey?: string): Promise<Dashbo
   return { counts, items, mostExtended };
 }
 
-/** What Rovo answers with: due or overdue, plus active items, only visible ones. */
-export async function dueForAgent(deps: Deps, projectKey: string) {
-  const d = await dashboard(deps, projectKey);
+export type AgentStatus = 'attention' | 'due' | 'overdue' | 'active' | 'all';
+
+/** What Rovo and MCP clients get: only records the asking user can see. Default is due plus overdue. */
+export async function dueForAgent(deps: Deps, projectKey?: string, status: AgentStatus = 'attention') {
+  const d = await dashboard(deps, projectKey || undefined);
+  const today = isoDay(deps.now());
+  const pick = (b: Bucket) => (status === 'all' ? b !== 'removed' : status === 'attention' ? b === 'due' || b === 'overdue' : b === status);
   return d.items
-    .filter((i) => i.bucket === 'due' || i.bucket === 'overdue')
+    .filter((i) => pick(i.bucket))
     .map((i) => ({
       issue: i.sourceIssueKey,
+      project: i.projectKey,
       description: i.description,
       owner: i.ownerAccountId,
       status: i.bucket,
+      endsWhen: i.condition.type === 'issue' ? `${i.condition.issueKey} is Done` : i.condition.type === 'version' ? `version ${i.condition.versionId} is released` : 'a set date',
       backstopDate: i.backstopDate,
+      daysPastBackstop: Math.max(0, Math.round((Date.parse(today) - Date.parse(i.backstopDate)) / 86400000)),
       cleanupTask: i.cleanupIssueKey ?? null,
       needsReview: i.needsReview,
       conditionBroken: i.conditionBroken,

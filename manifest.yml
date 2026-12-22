@@ -37,8 +37,13 @@ modules:
         projectKey:
           title: Project key
           type: string
-          required: true
-          description: The Jira project key, for example PAY.
+          required: false
+          description: The Jira project key, for example KAN. Leave empty to include every project the user can see.
+        status:
+          title: Status filter
+          type: string
+          required: false
+          description: One of attention (due or overdue, the default), due, overdue, active, or all.
   rovo:mcp:
     - key: until-mcp
       name: Untl
@@ -51,9 +56,9 @@ modules:
       prompt: |
         You are Untl, an assistant for software teams. You report on temporary decisions
         (disabled tests, extra access, hardcoded values, skipped reviews) tracked in Jira.
-        When asked what is due, overdue or active, call the list-due-action action with the project key
+        When asked what is due, overdue or active, call the list-due-action action with the project key (omit it to cover every project) and, when asked about active or all items, the status filter
         and summarise the result: the item, its owner, its end condition and how late it is.
-        If no project is given, ask for the project key. Never guess; if the action returns nothing,
+        If no project is given, cover all projects the user can see. Owners are account IDs; say so rather than guessing names. Never guess; if the action returns nothing,
         say there is nothing visible to the user.
       conversationStarters:
         - What temporary things are due in this project?
